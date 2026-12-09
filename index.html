@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo — Generator SPJ Dana BOSP</title>
+<style>
+:root{--blue:#0284c7;--blue-d:#0369a1;--blue-l:#e0f2fe;--ink:#0f172a;--mut:#64748b;--line:#cbd5e1;--bg:#f1f5f9;--ok:#15803d;--warn:#b45309}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.demo-banner{background:#7c2d12;color:#fff;padding:10px 16px;text-align:center;font-weight:600}
+.demo-banner small{display:block;font-weight:400;opacity:.9}
+header.app{background:linear-gradient(135deg,#075985,#0284c7);color:#fff;padding:18px 20px}
+header.app h1{margin:0;font-size:22px;letter-spacing:.5px}
+header.app p{margin:4px 0 0;opacity:.9}
+.layout{display:flex;min-height:calc(100vh - 140px)}
+nav.side{width:200px;background:#fff;border-right:1px solid var(--line);padding:14px 10px;flex-shrink:0}
+nav.side button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+nav.side button:hover{background:var(--blue-l)}
+nav.side button.active{background:var(--blue);color:#fff;font-weight:600}
+main{flex:1;padding:18px 20px;max-width:1100px}
+.view{display:none}.view.active{display:block}
+h2{margin:0 0 12px;font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.card .lbl{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.card .val{font-size:19px;font-weight:700;margin-top:4px}
+.card .sub{color:var(--mut);font-size:12px;margin-top:2px}
+table{border-collapse:collapse;width:100%;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
+th{background:#e2e8f0;text-align:left;font-size:12.5px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.total td{font-weight:700;background:#f8fafc}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+select,input[type=date]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;font-size:13.5px;font-weight:600}
+.btn:hover{background:var(--blue-d)}
+.btn.ghost{background:#fff;color:var(--blue-d);border:1px solid var(--blue)}
+.pill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0}
+.pill{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;border:0;border-radius:999px;padding:10px 16px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left}
+.pill:hover{filter:brightness(1.1)}
+.pill .ic{background:rgba(255,255,255,.25);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.group-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.group-tabs button{border:1px solid var(--blue);background:#fff;color:var(--blue-d);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600}
+.group-tabs button.active{background:var(--blue);color:#fff}
+.report-paper{background:#fff;border:1px solid var(--line);padding:28px 30px;margin-top:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.report-paper h3{text-align:center;margin:0 0 2px;font-size:16px;text-transform:uppercase}
+.report-paper .kop{text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px}
+.report-paper .kop .sch{font-size:17px;font-weight:700;text-transform:uppercase}
+.report-paper .kop .addr{font-size:12px}
+.report-paper table{font-size:12.5px}
+.report-paper th{background:#f1f5f9}
+.meta{margin-bottom:10px;font-size:13px}
+.meta td{border:0;padding:2px 6px 2px 0;background:none}
+.sign{display:flex;justify-content:space-between;margin-top:28px;gap:20px}
+.sign div{width:45%;text-align:left}
+.sign .nm{margin-top:64px;font-weight:700;text-decoration:underline}
+.note{color:var(--mut);font-size:12.5px}
+.tag{display:inline-block;background:#fef3c7;color:var(--warn);border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:700}
+footer.app{padding:14px 20px;color:var(--mut);font-size:12.5px;border-top:1px solid var(--line);background:#fff}
+.kwit{border:2px solid #000;padding:20px 24px}
+.kwit .amt{font-size:16px;font-weight:700}
+@media(max-width:760px){.layout{flex-direction:column}nav.side{width:100%;display:flex;overflow-x:auto}nav.side button{white-space:nowrap}main{padding:14px}}
+@media print{
+  body{background:#fff}
+  .demo-banner,header.app,nav.side,footer.app,.no-print{display:none!important}
+  .layout{display:block}
+  main{padding:0;max-width:none}
+  .view{display:none!important}
+  #view-laporan{display:block!important}
+  .report-paper{border:0;box-shadow:none;padding:0;margin:0}
+  @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body>
+<div class="demo-banner">DEMO STATIS — data contoh, aplikasi penuh berjalan lokal (Flask + SQLite)
+<small>Halaman ini hanya pratinjau: semua angka dihitung langsung di browser dari data contoh tertanam. Tidak ada data yang dikirim ke server.</small></div>
+<header class="app">
+  <h1>SIMPAN-BOS — Generator SPJ Dana BOSP</h1>
+  <p>Sistem Pelaporan Keuangan Dana BOS · Import ARKAS → SPJ otomatis siap cetak</p>
+</header>
+<div class="layout">
+<nav class="side">
+  <button data-nav="dashboard" class="active">Dashboard</button>
+  <button data-nav="profil">Profil Sekolah</button>
+  <button data-nav="transaksi">Transaksi</button>
+  <button data-nav="import">Import ARKAS</button>
+  <button data-nav="laporan">Report / Laporan</button>
+</nav>
+<main>
+  <section class="view active" id="view-dashboard"></section>
+  <section class="view" id="view-profil"></section>
+  <section class="view" id="view-transaksi"></section>
+  <section class="view" id="view-import"></section>
+  <section class="view" id="view-laporan"></section>
+</main>
+</div>
+<footer class="app">Demo statis Generator SPJ Dana BOSP — data contoh SDN Contoh 01 Sukamaju, Tahun Anggaran 2025. Aplikasi penuh: Flask + SQLite, berjalan lokal di komputer sekolah (import ARKAS XLSX/CSV, input manual, batch print, export Excel).</footer>
+<script>
+/* ================= DATA CONTOH — persis seed_demo.py aplikasi penuh ================= */
+const PROFILE = {
+  fiscal_year: 2025, school_name: "SDN Contoh 01 Sukamaju", npsn: "20101234",
+  address: "Jl. Pendidikan No. 12, Desa Sukamaju", district: "Cibinong",
+  regency: "Kab. Bogor", province: "Jawa Barat", fund_source: "BOSP Reguler",
+  principal_name: "Dra. Ratna Wulandari, M.Pd.", principal_nip: "19680512 199303 2 003",
+  treasurer_name: "Budi Santoso, S.Pd.", treasurer_nip: "19820723 201001 1 005",
+  sign_city: "Bogor", initial_bank_balance: 2500000, initial_cash_balance: 750000
+};
+/* [tanggal, no bukti, kode rekening, uraian, penerima, channel, flow, nominal] */
+const TX = [
+["2025-01-10","BKU-001","4.3.1.01","Penerimaan Dana BOSP Tahap 1 Tahun 2025","Pemerintah / Bank Penyalur","BANK","IN",54000000],
+["2025-01-13","BKU-002","5.2.2.01.01","Belanja ATK untuk kegiatan pembelajaran","Toko Berkah ATK","CASH","OUT",1850000],
+["2025-01-15","BKU-003","5.2.1.01.01","Honorarium guru honorer bulan Januari","Guru Honorer SDN","BANK","OUT",6000000],
+["2025-01-16","BKU-004","pajak-pph21","Setor PPh 21 atas honorarium Januari","Kantor Pajak / Bank Persepsi","BANK","OUT",300000],
+["2025-01-20","BKU-005","5.2.2.03.01","Pembayaran rekening listrik bulan Januari","PLN","BANK","OUT",485000],
+["2025-01-20","BKU-006","5.2.2.03.02","Pembayaran internet bulan Januari","Telkom IndiHome","BANK","OUT",350000],
+["2025-01-24","BKU-007","5.2.2.02.01","Belanja bahan praktik IPA kelas 5-6","CV Sumber Ilmu","CASH","OUT",975000],
+["2025-01-27","BKU-008","5.2.2.05.01","Belanja konsumsi rapat komite sekolah","Warung Bu Sari","CASH","OUT",600000],
+["2025-01-30","BKU-009","5.2.2.06.01","Fotokopi dan penggandaan soal semester","Fotokopi Maju","CASH","OUT",425000],
+["2025-02-03","BKU-010","5.2.3.02.01","Belanja modal laptop untuk perpustakaan","Toko Komputer Andalan","BANK","OUT",6850000],
+["2025-02-05","BKU-011","5.2.2.01.01","Belanja ATK semester genap","Toko Berkah ATK","CASH","OUT",1425000],
+["2025-02-10","BKU-012","5.2.1.01.01","Honorarium guru honorer bulan Februari","Guru Honorer SDN","BANK","OUT",6000000],
+["2025-02-11","BKU-013","pajak-pph21","Setor PPh 21 atas honorarium Februari","Kantor Pajak / Bank Persepsi","BANK","OUT",300000],
+["2025-02-14","BKU-014","5.2.2.07.01","Pemeliharaan ringan ruang kelas (cat dan perbaikan pintu)","Toko Bangunan Jaya","CASH","OUT",2300000],
+["2025-02-18","BKU-015","5.2.2.03.01","Pembayaran rekening listrik bulan Februari","PLN","BANK","OUT",512000],
+["2025-02-20","BKU-016","5.2.2.01.03","Belanja buku referensi perpustakaan","Toko Buku Cendekia","CASH","OUT",1680000],
+["2025-02-24","BKU-017","5.2.3.02.02","Belanja modal printer untuk tata usaha","Toko Komputer Andalan","BANK","OUT",2950000],
+["2025-02-27","BKU-018","5.2.2.08.01","Transportasi lomba siswa tingkat kecamatan","PO Bus Sekolah","CASH","OUT",750000],
+["2025-03-03","BKU-019","5.2.1.01.01","Honorarium guru honorer bulan Maret","Guru Honorer SDN","BANK","OUT",6000000],
+["2025-03-04","BKU-020","pajak-pph21","Setor PPh 21 atas honorarium Maret","Kantor Pajak / Bank Persepsi","BANK","OUT",300000],
+["2025-03-07","BKU-021","5.2.2.01.01","Belanja ATK persiapan ujian sekolah","Toko Berkah ATK","CASH","OUT",890000],
+["2025-03-10","BKU-022","5.2.2.09.01","Belanja alat kebersihan dan kesehatan sekolah","Toko Sejahtera","CASH","OUT",640000],
+["2025-03-12","BKU-023","4.3.1.02","Penerimaan bunga bank / jasa giro","Bank Penyalur","BANK","IN",125000],
+["2025-03-17","BKU-024","5.2.2.03.01","Pembayaran rekening listrik bulan Maret","PLN","BANK","OUT",498000],
+["2025-03-19","BKU-025","5.2.2.03.02","Pembayaran internet bulan Maret","Telkom IndiHome","BANK","OUT",350000],
+["2025-03-24","BKU-026","5.2.2.10.01","Kegiatan ekstrakurikuler pramuka semester genap","Kwartir Ranting","CASH","OUT",1100000],
+["2025-03-28","BKU-027","5.2.2.05.01","Belanja konsumsi ujian sekolah","Warung Bu Sari","CASH","OUT",825000]
+].map(r => ({date:r[0], voucher:r[1], code:r[2], desc:r[3], recipient:r[4], channel:r[5], flow:r[6], amount:r[7],
+  month:+r[0].slice(5,7), quarter:Math.ceil(+r[0].slice(5,7)/3), stage:(+r[0].slice(5,7)<=6?1:2), semester:(+r[0].slice(5,7)<=6?1:2)}));
+
+/* ================= HELPERS ================= */
+const BULAN = ["","Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const fmt = n => (n<0?"-":"") + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const rp = n => "Rp" + fmt(n);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const tglID = iso => { const [y,m,d] = iso.split("-"); return (+d)+" "+BULAN[+m]+" "+y; };
+function isTax(t){ const c=t.code.toLowerCase(), d=t.desc.toLowerCase();
+  return t.flow==="OUT" && (c.startsWith("pajak") || d.includes("pph") || d.includes("ppn") || d.includes("pajak")); }
+const MODAL_KW = ["laptop","printer","mebel","komputer","aset","kendaraan","mesin","proyektor","ac ","air conditioner"];
+function isModal(t){ const d=t.desc.toLowerCase();
+  return t.flow==="OUT" && (t.code.startsWith("5.2.3") || MODAL_KW.some(k=>d.includes(k))); }
+
+/* Terbilang Bahasa Indonesia baku */
+function terbilang(n){
+  n = Math.round(Math.abs(n)); if(n===0) return "nol";
+  const SAT=["","satu","dua","tiga","empat","lima","enam","tujuh","delapan","sembilan","sepuluh","sebelas"];
+  function pos(x){
+    if(x<12) return SAT[x];
+    if(x<20) return pos(x-10)+" belas";
+    if(x<100) return pos(Math.floor(x/10))+" puluh"+(x%10?" "+pos(x%10):"");
+    if(x<200) return "seratus"+(x%100?" "+pos(x%100):"");
+    if(x<1000) return pos(Math.floor(x/100))+" ratus"+(x%100?" "+pos(x%100):"");
+    if(x<2000) return "seribu"+(x%1000?" "+pos(x%1000):"");
+    if(x<1000000) return pos(Math.floor(x/1000))+" ribu"+(x%1000?" "+pos(x%1000):"");
+    if(x<1000000000) return pos(Math.floor(x/1000000))+" juta"+(x%1000000?" "+pos(x%1000000):"");
+    if(x<1000000000000) return pos(Math.floor(x/1000000000))+" miliar"+(x%1000000000?" "+pos(x%1000000000):"");
+    return pos(Math.floor(x/1000000000000))+" triliun"+(x%1000000000000?" "+pos(x%1000000000000):"");
+  }
+  return pos(n);
+}
+const terbilangCap = n => { const s = terbilang(n); return s.charAt(0).toUpperCase()+s.slice(1); };
+
+/* ================= MESIN PERIODE & SALDO ================= */
+function periodMonths(type, value){
+  if(type==="MONTHLY") return [value];
+  if(type==="QUARTERLY") return [1,2,3].map(i=>(value-1)*3+i);
+  if(type==="STAGE"||type==="SEMESTER") return value===1?[1,2,3,4,5,6]:[7,8,9,10,11,12];
+  return [1,2,3,4,5,6,7,8,9,10,11,12]; /* ANNUAL */
+}
+function periodLabel(type, value){
+  if(type==="MONTHLY") return "Bulan "+BULAN[value]+" "+PROFILE.fiscal_year;
+  if(type==="QUARTERLY") return "Triwulan "+value+" Tahun "+PROFILE.fiscal_year;
+  if(type==="STAGE") return "Tahap "+value+" Tahun "+PROFILE.fiscal_year;
+  if(type==="SEMESTER") return "Semester "+value+" Tahun "+PROFILE.fiscal_year;
+  return "Tahun Anggaran "+PROFILE.fiscal_year;
+}
+function signDateDefault(type, value){
+  const ms = periodMonths(type,value); const last = ms[ms.length-1];
+  const lastDay = [31,28,31,30,31,30,31,31,30,31,30,31][last-1];
+  return lastDay+" "+BULAN[last]+" "+PROFILE.fiscal_year;
+}
+const inPeriod = (t, months) => months.includes(t.month);
+const beforePeriod = (t, months) => t.month < months[0];
+function openingBalance(months, channel){
+  let bal = channel ? (channel==="BANK"?PROFILE.initial_bank_balance:PROFILE.initial_cash_balance)
+                     : (PROFILE.initial_bank_balance+PROFILE.initial_cash_balance);
+  TX.filter(t=>beforePeriod(t,months) && (!channel || t.channel===channel))
+    .forEach(t=> bal += t.flow==="IN"? t.amount : -t.amount);
+  return bal;
+}
+function closingBalance(months, channel){
+  let bal = openingBalance(months, channel);
+  TX.filter(t=>inPeriod(t,months) && (!channel || t.channel===channel))
+    .forEach(t=> bal += t.flow==="IN"? t.amount : -t.amount);
+  return bal;
+}
+function sumFlow(list, flow){ return list.filter(t=>t.flow===flow).reduce((s,t)=>s+t.amount,0); }
+
+/* ================= KERANGKA LAPORAN ================= */
+function kop(){
+  return `<div class="kop"><div class="sch">${esc(PROFILE.school_name)}</div>
+  <div class="addr">${esc(PROFILE.address)}, Kecamatan ${esc(PROFILE.district)}, ${esc(PROFILE.regency)}, Provinsi ${esc(PROFILE.province)}</div>
+  <div class="addr">NPSN ${esc(PROFILE.npsn)} · Sumber Dana: ${esc(PROFILE.fund_source)} · Tahun Anggaran ${PROFILE.fiscal_year}</div></div>`;
+}
+function signBlock(dateStr, both){
+  const ks = `<div><div>${esc(PROFILE.sign_city)}, ${esc(dateStr)}</div><div>${both?"Mengetahui,<br>Kepala Sekolah":"Kepala Sekolah"}</div>
+    <div class="nm">${esc(PROFILE.principal_name)}</div><div>NIP. ${esc(PROFILE.principal_nip)}</div></div>`;
+  const bd = both ? `<div><div>&nbsp;</div><div>Bendahara BOS</div>
+    <div class="nm">${esc(PROFILE.treasurer_name)}</div><div>NIP. ${esc(PROFILE.treasurer_nip)}</div></div>` : "";
+  return `<div class="sign">${ks}${bd}</div>`;
+}
+function ledgerRows(list, opening){
+  let bal = opening;
+  return list.map((t,i)=>{ bal += t.flow==="IN"? t.amount : -t.amount;
+    return `<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.code)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td>
+    <td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td><td class="num">${fmt(bal)}</td></tr>`; }).join("");
+}
+function ledgerTable(list, months, title, dateStr){
+  const opening = openingBalance(months), closing = closingBalance(months);
+  const tIn = sumFlow(list,"IN"), tOut = sumFlow(list,"OUT");
+  return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)} — ${esc(PROFILE.school_name)}</div>
+  <table><tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No. Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr>
+  <tr><td></td><td></td><td></td><td></td><td><b>Saldo Awal Periode</b></td><td></td><td></td><td class="num"><b>${fmt(opening)}</b></td></tr>
+  ${ledgerRows(list, opening)}
+  <tr class="total"><td colspan="5">Jumlah Periode Ini</td><td class="num">${fmt(tIn)}</td><td class="num">${fmt(tOut)}</td><td class="num">${fmt(closing)}</td></tr></table>`;
+}
+
+/* ================= NAVIGASI ================= */
+function show(view){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+view).classList.add("active");
+  document.querySelectorAll("nav.side button").forEach(b=>b.classList.toggle("active", b.dataset.nav===view));
+}
+document.querySelectorAll("nav.side button").forEach(b=> b.addEventListener("click", ()=>show(b.dataset.nav)));
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const tIn = sumFlow(TX,"IN"), tOut = sumFlow(TX,"OUT");
+  const saldoAwal = PROFILE.initial_bank_balance + PROFILE.initial_cash_balance;
+  const saldoAkhir = saldoAwal + tIn - tOut;
+  const allMonths = [1,2,3,4,5,6,7,8,9,10,11,12];
+  const bank = closingBalance(allMonths,"BANK"), cash = closingBalance(allMonths,"CASH");
+  let rows = "";
+  for(let m=1;m<=12;m++){
+    const list = TX.filter(t=>t.month===m); if(!list.length) continue;
+    rows += `<tr><td>${BULAN[m]}</td><td class="num">${fmt(sumFlow(list,"IN"))}</td><td class="num">${fmt(sumFlow(list,"OUT"))}</td>
+      <td class="num">${fmt(closingBalance([m]))}</td><td class="num">${list.length}</td></tr>`;
+  }
+  document.getElementById("view-dashboard").innerHTML = `
+  <h2>Dashboard — ${esc(PROFILE.school_name)} <span class="tag">DEMO — DATA CONTOH</span></h2>
+  <div class="cards">
+    <div class="card"><div class="lbl">Saldo Awal Tahun</div><div class="val">${rp(saldoAwal)}</div><div class="sub">Bank ${rp(PROFILE.initial_bank_balance)} · Tunai ${rp(PROFILE.initial_cash_balance)}</div></div>
+    <div class="card"><div class="lbl">Total Penerimaan</div><div class="val">${rp(tIn)}</div><div class="sub">${TX.filter(t=>t.flow==="IN").length} transaksi masuk</div></div>
+    <div class="card"><div class="lbl">Total Pengeluaran</div><div class="val">${rp(tOut)}</div><div class="sub">${TX.filter(t=>t.flow==="OUT").length} transaksi keluar</div></div>
+    <div class="card"><div class="lbl">Saldo Akhir</div><div class="val">${rp(saldoAkhir)}</div><div class="sub">Bank ${rp(bank)} · Tunai ${rp(cash)}</div></div>
+    <div class="card"><div class="lbl">Jumlah Transaksi</div><div class="val">${TX.length}</div><div class="sub">Januari–Maret ${PROFILE.fiscal_year} (data contoh)</div></div>
+  </div>
+  <div class="panel"><b>Ringkasan per Bulan</b>
+  <table style="margin-top:10px"><tr><th>Bulan</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir Bulan</th><th class="num">Transaksi</th></tr>${rows}</table>
+  <p class="note">Di aplikasi penuh, dashboard ini terisi otomatis dari hasil import ARKAS / input manual dan mencakup 12 bulan penuh.</p></div>`;
+}
+
+/* ================= PROFIL ================= */
+function renderProfil(){
+  const rows = [["Nama Sekolah",PROFILE.school_name],["NPSN",PROFILE.npsn],["Alamat",PROFILE.address],
+    ["Kecamatan",PROFILE.district],["Kabupaten/Kota",PROFILE.regency],["Provinsi",PROFILE.province],
+    ["Tahun Anggaran",PROFILE.fiscal_year],["Sumber Dana",PROFILE.fund_source],
+    ["Kepala Sekolah",PROFILE.principal_name+" — NIP. "+PROFILE.principal_nip],
+    ["Bendahara BOSP",PROFILE.treasurer_name+" — NIP. "+PROFILE.treasurer_nip],
+    ["Kota Tanda Tangan",PROFILE.sign_city],
+    ["Saldo Awal Bank",rp(PROFILE.initial_bank_balance)],["Saldo Awal Kas Tunai",rp(PROFILE.initial_cash_balance)]]
+    .map(r=>`<tr><th style="width:220px">${r[0]}</th><td>${esc(r[1])}</td></tr>`).join("");
+  document.getElementById("view-profil").innerHTML = `
+  <h2>Profil Sekolah <span class="tag">DEMO — DATA CONTOH, READ-ONLY</span></h2>
+  <div class="panel"><table>${rows}</table>
+  <p class="note">Di aplikasi penuh, profil ini dapat diedit (termasuk nama bank, nomor rekening, kode sekolah, dan nomor/tanggal DPA untuk SPTJM) dan dipakai otomatis di kop &amp; blok tanda tangan semua laporan.</p></div>`;
+}
+
+/* ================= TRANSAKSI + KUITANSI ================= */
+let txMonthFilter = 0;
+function renderTransaksi(){
+  const list = TX.filter(t=> !txMonthFilter || t.month===txMonthFilter);
+  const rows = list.map(t=>`<tr><td>${tglID(t.date)}</td><td>${esc(t.code)}</td><td>${esc(t.voucher)}</td>
+    <td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td>${t.channel==="BANK"?"Bank":"Tunai"}</td>
+    <td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td>
+    <td class="no-print"><button class="btn ghost" onclick="showKuitansi(${TX.indexOf(t)})">Kuitansi</button></td></tr>`).join("");
+  document.getElementById("view-transaksi").innerHTML = `
+  <h2>Transaksi <span class="tag">DEMO — DATA CONTOH</span></h2>
+  <div class="panel no-print"><label>Filter bulan: </label>
+    <select id="tx-filter"><option value="0">Semua bulan</option>${[1,2,3].map(m=>`<option value="${m}" ${txMonthFilter===m?"selected":""}>${BULAN[m]}</option>`).join("")}</select>
+    <span class="note">Menampilkan ${list.length} dari ${TX.length} transaksi.</span></div>
+  <table><tr><th>Tanggal</th><th>Kode Rekening</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th>Kas</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="no-print">Dokumen</th></tr>${rows}</table>
+  <div id="kuitansi-slot"></div>`;
+  document.getElementById("tx-filter").addEventListener("change", e=>{ txMonthFilter = +e.target.value; renderTransaksi(); });
+}
+function showKuitansi(idx){
+  const t = TX[idx];
+  const html = `<div class="report-paper"><div class="kwit">
+    <div style="text-align:center"><b style="font-size:16px">KUITANSI</b><br><span class="note">${esc(PROFILE.school_name)} · Dana ${esc(PROFILE.fund_source)} · Tahun Anggaran ${PROFILE.fiscal_year}</span></div>
+    <table style="margin-top:14px"><tr><td style="border:0;width:180px">Telah terima dari</td><td style="border:0">: Bendahara BOSP ${esc(PROFILE.school_name)}</td></tr>
+    <tr><td style="border:0">Sejumlah uang sebesar</td><td style="border:0" class="amt">: ${rp(t.amount)}</td></tr>
+    <tr><td style="border:0">Terbilang</td><td style="border:0"><i># ${terbilangCap(t.amount)} Rupiah #</i></td></tr>
+    <tr><td style="border:0">Untuk pembayaran</td><td style="border:0">: ${esc(t.desc)} (${esc(t.voucher)}, ${tglID(t.date)})</td></tr></table>
+    <div class="sign"><div></div><div><div>${esc(PROFILE.sign_city)}, ${tglID(t.date)}</div><div>Yang menerima,</div>
+    <div class="nm">${esc(t.recipient)}</div><div>&nbsp;</div></div></div>
+    </div>
+    <p class="no-print" style="margin-top:12px"><button class="btn" onclick="window.print()">Cetak Kuitansi</button></p></div>`;
+  document.getElementById("kuitansi-slot").innerHTML = html;
+  document.getElementById("kuitansi-slot").scrollIntoView({behavior:"smooth"});
+}
+
+/* ================= IMPORT (SIMULASI) ================= */
+function renderImport(){
+  document.getElementById("view-import").innerHTML = `
+  <h2>Import Data ARKAS <span class="tag">DEMO — SIMULASI</span></h2>
+  <div class="panel">
+    <p>Di aplikasi penuh, bendahara mengunggah file ekspor BKU dari ARKAS (<b>.xlsx / .csv</b>). Aplikasi otomatis:</p>
+    <ol>
+      <li>Mendeteksi baris header di 15 baris pertama (file ARKAS punya kop di atas tabel);</li>
+      <li>Memetakan varian nama kolom (Tanggal, No. Bukti, Kode Rekening, Uraian, Penerimaan, Pengeluaran, Penerima, Kas/Bank);</li>
+      <li>Membersihkan nominal Indonesia (<i>Rp 1.500.000,50</i> → angka) dan format tanggal;</li>
+      <li>Melewati baris subtotal/kosong dan menolak duplikat (tanggal + uraian + nominal + arus yang sama);</li>
+      <li>Memberi peringatan untuk transaksi tanpa nomor bukti atau di luar tahun anggaran.</li>
+    </ol>
+    <p><button class="btn no-print" onclick="showImportSim()">Contoh Hasil Import</button></p>
+    <div id="import-sim"></div>
+  </div>`;
+}
+function showImportSim(){
+  document.getElementById("import-sim").innerHTML = `
+  <table><tr><th>File</th><th class="num">Baris Terbaca</th><th class="num">Masuk</th><th class="num">Dilewati</th><th class="num">Duplikat</th></tr>
+  <tr><td>BKU_AR KAS_2025.xlsx (contoh)</td><td class="num">31</td><td class="num">27</td><td class="num">3</td><td class="num">1</td></tr></table>
+  <p class="note">Contoh statis untuk demo: 27 transaksi contoh di halaman Transaksi adalah hasil import ini. Angka ringkasan di atas ilustrasi format hasil import aplikasi penuh.</p>`;
+}
+
+/* ================= LAPORAN — MENU 4 KELOMPOK PERSIS SIMPAN-BOS ================= */
+const PER_TX = {label:"Dokumen per transaksi", note:"Dokumen ini diterbitkan per transaksi belanja. Di demo ini, buka tab Transaksi lalu klik tombol Kuitansi pada baris transaksi untuk melihat contoh dokumen per transaksi yang terisi otomatis."};
+const GROUPS = {
+  bulanan: {label:"Laporan Bulanan", type:"MONTHLY", buttons:[
+    ["sptjm","SPTJM"],["bku","Buku Kas Umum"],["pembantu_kas","Buku Pembantu Kas"],["pembantu_bank","Buku Pembantu Bank"],
+    ["pembantu_pajak","Buku Pembantu Pajak"],["k7b","K7B"],["k7c","K7C"],["rekap_belanja","Rekapitulasi Belanja"],["k7a","BOS K7A"],
+    ["per_tx","Surat Pesanan"],["per_tx","Surat Balasan"],["per_tx","Kuitansi"],["per_tx","Faktur Barang"],
+    ["per_tx","Bukti Kas Pengeluaran (A2)"],["per_tx","Surat Perintah Kerja (SPK)"],["per_tx","B.A. Pemeriksaan dan Penerimaan Barang"],
+    ["per_tx","Berita Acara Serah Terima"],["per_tx","Surat Hasil Pemeriksaan"],["dokumen_perencanaan","Dokumen Perencanaan"],
+    ["daftar_honor","Daftar Penerimaan Honor"]]},
+  triwulan: {label:"Laporan Triwulan dan Tahap", type:"QUARTERLY", buttons:[
+    ["sptjm","SPTJM"],["bku","Buku Kas Umum"],["k7a","BOS K7A"],["spb","SPB"],["sp2b","SP2B"],["lampiran_sp2b","Lampiran SP2B"],
+    ["k7","Format K7"],["barekon","Berita Acara Rekonsiliasi"],["lampiran_barekon","Lampiran Berita Acara Rekonsiliasi"],["sp2t","SP2T"]]},
+  semester: {label:"Laporan Semester", type:"SEMESTER", buttons:[
+    ["sptjm","SPTJM"],["bku","Buku Kas Umum"],["k7a","BOS K7A"],["spb","SPB"],["sp2b","SP2B"],["lampiran_sp2b","Lampiran SP2B"],
+    ["k7","Format K7"],["barekon","Berita Acara Rekonsiliasi"],["lampiran_barekon","Lampiran Berita Acara Rekonsiliasi"],
+    ["rekap_bmd","Rekap Pembelian Barang Milik Daerah"],["sp2t","SP2T"]]},
+  tahunan: {label:"Laporan Tahunan", type:"ANNUAL", buttons:[
+    ["sptjm","SPTJM"],["bku","Buku Kas Umum"],["k7a","BOS K7A"],["k8","BOS K8"],["rekap_belanja","Rekap Belanja"],["form1c","Form 1C"],
+    ["k7","Format K7"],["rekap_pengeluaran","Rekap Pengeluaran Dana BOSP"],["rincian_pengeluaran","Rincian Pengeluaran Dana BOSP"],
+    ["rekap_bmd","Rekap Pembelian Barang Milik Daerah"]]}
+};
+let curGroup = "bulanan";
+let curPeriod = {type:"MONTHLY", value:1};
+let curSignDate = signDateDefault("MONTHLY",1);
+
+function renderLaporan(){
+  const g = GROUPS[curGroup];
+  let selector = "";
+  if(curGroup==="bulanan"){
+    selector = `<label>Bulan: </label><select id="per-val">${BULAN.slice(1).map((b,i)=>`<option value="${i+1}" ${curPeriod.value===i+1?"selected":""}>${b}</option>`).join("")}</select>`;
+  } else if(curGroup==="triwulan"){
+    selector = `<label>Jenis periode: </label><select id="per-mode"><option value="QUARTERLY" ${curPeriod.type==="QUARTERLY"?"selected":""}>Triwulan</option><option value="STAGE" ${curPeriod.type==="STAGE"?"selected":""}>Tahap</option></select>
+    <label> Periode: </label><select id="per-val">${(curPeriod.type==="STAGE"?[1,2]:[1,2,3,4]).map(v=>`<option value="${v}" ${curPeriod.value===v?"selected":""}>${curPeriod.type==="STAGE"?"Tahap ":"Triwulan "}${v}</option>`).join("")}</select>`;
+  } else if(curGroup==="semester"){
+    selector = `<label>Semester: </label><select id="per-val">${[1,2].map(v=>`<option value="${v}" ${curPeriod.value===v?"selected":""}>Semester ${v}</option>`).join("")}</select>`;
+  } else {
+    selector = `<span class="note">Periode: Tahun Anggaran ${PROFILE.fiscal_year}</span>`;
+  }
+  document.getElementById("view-laporan").innerHTML = `
+  <h2>Report / Laporan <span class="tag">DEMO</span></h2>
+  <div class="group-tabs no-print">${Object.keys(GROUPS).map(k=>`<button data-group="${k}" class="${k===curGroup?"active":""}">${GROUPS[k].label}</button>`).join("")}</div>
+  <div class="panel no-print">${selector}
+    <span style="margin-left:18px"><label>Tanggal Pengesahan: </label><b>${esc(curSignDate)}</b></span>
+    <div class="pill-grid">${g.buttons.map(b=>`<button class="pill" onclick="openReport('${b[0]}')"><span class="ic">▤</span>${b[1]}</button>`).join("")}</div>
+    <p class="note">Tombol laporan pembukuan (BKU, Buku Pembantu, K7/K7A/K7B/K7C, SPTJM, Rekap, BA Rekonsiliasi) dihitung langsung dari data contoh. Dokumen bertanda per-transaksi dan format pernyataan generik (SPB/SP2T/SP2B/K8/Form 1C) menampilkan pratinjau dari data periode yang sama; format resminya tersedia di aplikasi penuh.</p>
+  </div>
+  <div id="report-slot"></div>`;
+  document.querySelectorAll("[data-group]").forEach(b=> b.addEventListener("click", ()=>{
+    curGroup = b.dataset.group;
+    if(curGroup==="bulanan") curPeriod = {type:"MONTHLY", value:1};
+    else if(curGroup==="triwulan") curPeriod = {type:"QUARTERLY", value:1};
+    else if(curGroup==="semester") curPeriod = {type:"SEMESTER", value:1};
+    else curPeriod = {type:"ANNUAL", value:PROFILE.fiscal_year};
+    curSignDate = signDateDefault(curPeriod.type, curPeriod.value===PROFILE.fiscal_year?1:curPeriod.value);
+    if(curGroup==="tahunan") curSignDate = "31 Desember "+PROFILE.fiscal_year;
+    renderLaporan();
+  }));
+  const pv = document.getElementById("per-val");
+  if(pv) pv.addEventListener("change", ()=>{ curPeriod.value = +pv.value; curSignDate = signDateDefault(curPeriod.type, curPeriod.value); renderLaporan(); });
+  const pm = document.getElementById("per-mode");
+  if(pm) pm.addEventListener("change", ()=>{ curPeriod.type = pm.value; curPeriod.value = 1; curSignDate = signDateDefault(curPeriod.type,1); renderLaporan(); });
+}
+
+/* ---------- builder laporan ---------- */
+function k7Table(months, title){
+  const list = TX.filter(t=>inPeriod(t,months));
+  const byCode = {};
+  list.forEach(t=>{ byCode[t.code] = byCode[t.code] || {inn:0,out:0}; byCode[t.code][t.flow==="IN"?"inn":"out"] += t.amount; });
+  const rows = Object.keys(byCode).sort().map(c=>`<tr><td>${esc(c)}</td><td class="num">${fmt(byCode[c].inn)}</td><td class="num">${fmt(byCode[c].out)}</td></tr>`).join("");
+  return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">Realisasi Penggunaan Dana BOSP per Kode Rekening — ${periodLabel(curPeriod.type,curPeriod.value)}</div>
+  <table><tr><th>Kode Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th></tr>${rows}
+  <tr class="total"><td>Jumlah</td><td class="num">${fmt(sumFlow(list,"IN"))}</td><td class="num">${fmt(sumFlow(list,"OUT"))}</td></tr></table>`
+  + signBlock(curSignDate, true);
+}
+function channelLedger(months, channel, title){
+  const list = TX.filter(t=>inPeriod(t,months) && t.channel===channel);
+  const opening = openingBalance(months, channel), closing = closingBalance(months, channel);
+  let bal = opening;
+  const rows = list.map((t,i)=>{ bal += t.flow==="IN"? t.amount : -t.amount;
+    return `<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td>
+    <td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td><td class="num">${fmt(bal)}</td></tr>`; }).join("");
+  return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+  <table><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr>
+  <tr><td></td><td></td><td></td><td><b>Saldo Awal Periode</b></td><td></td><td></td><td class="num"><b>${fmt(opening)}</b></td></tr>${rows}
+  <tr class="total"><td colspan="4">Saldo Akhir Periode</td><td class="num">${fmt(sumFlow(list,"IN"))}</td><td class="num">${fmt(sumFlow(list,"OUT"))}</td><td class="num">${fmt(closing)}</td></tr></table>`
+  + signBlock(curSignDate, true);
+}
+function buildReport(kind){
+  const months = periodMonths(curPeriod.type, curPeriod.value);
+  const list = TX.filter(t=>inPeriod(t,months));
+  const opening = openingBalance(months), closing = closingBalance(months);
+  const cashEnd = closingBalance(months,"CASH"), bankEnd = closingBalance(months,"BANK");
+  const tIn = sumFlow(list,"IN"), tOut = sumFlow(list,"OUT");
+  if(kind==="bku"){
+    return ledgerTable(list, months, "Buku Kas Umum", curSignDate)
+      + `<p style="margin-top:12px">Saldo BKU ${periodLabel(curPeriod.type,curPeriod.value)} sebesar <b>${rp(closing)}</b>, terdiri dari Saldo Tunai <b>${rp(cashEnd)}</b> dan Saldo Bank <b>${rp(bankEnd)}</b>.</p>`
+      + signBlock(curSignDate, true);
+  }
+  if(kind==="pembantu_kas") return channelLedger(months,"CASH","Buku Pembantu Kas");
+  if(kind==="pembantu_bank") return channelLedger(months,"BANK","Buku Pembantu Bank");
+  if(kind==="pembantu_pajak"){
+    const taxes = list.filter(isTax);
+    let bal = 0;
+    const rows = taxes.map((t,i)=>{ bal += t.amount;
+      return `<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amount)}</td><td class="num">${fmt(bal)}</td></tr>`; }).join("");
+    return kop()+`<h3>Buku Pembantu Pajak</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <table><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th class="num">Jumlah Disetor</th><th class="num">Akumulasi</th></tr>${rows}
+    <tr class="total"><td colspan="4">Jumlah Pajak Disetor Periode Ini</td><td class="num">${fmt(sumFlow(taxes,"OUT"))}</td><td></td></tr></table>` + signBlock(curSignDate, true);
+  }
+  if(kind==="k7a") return k7Table(months, curPeriod.type==="MONTHLY" ? "BOS K7A — Rekapitulasi Realisasi Penggunaan Dana BOS" : "BOS K7A — Rekapitulasi Realisasi Penggunaan Dana BOS");
+  if(kind==="k7") return k7Table(months, "Format K7 — Realisasi Penggunaan Dana Tiap Jenis Anggaran");
+  if(kind==="form1c") return k7Table(months, "Form 1C — Rekapitulasi Realisasi Penggunaan Dana BOSP Tahun Anggaran "+PROFILE.fiscal_year);
+  if(kind==="k7b"){
+    return kop()+`<h3>Register Penutupan Kas (BOS K7B)</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+    <tr><td>Saldo Awal Periode</td><td class="num">${fmt(opening)}</td></tr>
+    <tr><td>Penerimaan Periode Ini</td><td class="num">${fmt(tIn)}</td></tr>
+    <tr><td>Pengeluaran Periode Ini</td><td class="num">${fmt(tOut)}</td></tr>
+    <tr class="total"><td>Saldo Akhir Periode</td><td class="num">${fmt(closing)}</td></tr>
+    <tr><td>— terdiri dari Saldo Tunai</td><td class="num">${fmt(cashEnd)}</td></tr>
+    <tr><td>— terdiri dari Saldo Bank</td><td class="num">${fmt(bankEnd)}</td></tr></table>
+    <p>Register kas ditutup pada akhir periode dengan saldo akhir sebesar <b>${rp(closing)}</b> (${terbilang(closing)} rupiah).</p>` + signBlock(curSignDate, true);
+  }
+  if(kind==="k7c"){
+    return kop()+`<h3>Berita Acara Pemeriksaan Kas (BOS K7C)</h3>
+    <p>Pada hari ini, ${esc(curSignDate)}, telah dilakukan pemeriksaan kas terhadap Bendahara BOSP ${esc(PROFILE.school_name)} untuk ${periodLabel(curPeriod.type,curPeriod.value)}, dengan hasil sebagai berikut:</p>
+    <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+    <tr><td>Saldo menurut Buku Kas Umum</td><td class="num">${fmt(closing)}</td></tr>
+    <tr><td>Uang tunai yang ada di kas</td><td class="num">${fmt(cashEnd)}</td></tr>
+    <tr><td>Saldo yang ada di bank</td><td class="num">${fmt(bankEnd)}</td></tr>
+    <tr class="total"><td>Jumlah hasil pemeriksaan (tunai + bank)</td><td class="num">${fmt(cashEnd+bankEnd)}</td></tr>
+    <tr><td>Selisih</td><td class="num">${fmt(closing-(cashEnd+bankEnd))}</td></tr></table>
+    <p>Demikian Berita Acara Pemeriksaan Kas ini dibuat dengan sebenarnya untuk digunakan sebagaimana mestinya.</p>` + signBlock(curSignDate, true);
+  }
+  if(kind==="sptjm"){
+    const inT1 = list.filter(t=>t.flow==="IN" && t.stage===1).reduce((s,t)=>s+t.amount,0);
+    const inT2 = list.filter(t=>t.flow==="IN" && t.stage===2).reduce((s,t)=>s+t.amount,0);
+    const outModal = list.filter(t=>isModal(t)).reduce((s,t)=>s+t.amount,0);
+    const outOperasi = tOut - outModal;
+    return kop()+`<h3>Surat Pernyataan Tanggung Jawab Mutlak</h3>
+    <p>Saya yang bertanda tangan di bawah ini menyatakan bahwa bertanggung jawab secara formal dan material atas kebenaran realisasi penerimaan dan pengeluaran Dana BOSP ${esc(PROFILE.fund_source.replace("BOSP ",""))} serta kebenaran perhitungan dan setoran pajak yang telah dipungut atas penggunaan Dana BOSP tersebut pada ${periodLabel(curPeriod.type,curPeriod.value)}, dengan rincian sebagai berikut:</p>
+    <table class="meta"><tr><td style="width:230px">1. NPSN</td><td>: ${esc(PROFILE.npsn)}</td></tr>
+    <tr><td>2. Nama Sekolah</td><td>: ${esc(PROFILE.school_name)}</td></tr>
+    <tr><td>3. Kode Sekolah</td><td>: …</td></tr>
+    <tr><td>4. Nomor/Tanggal DPA SKPD</td><td>: …</td></tr></table>
+    <table><tr><th colspan="2">5. Kegiatan Dana BOSP</th><th class="num">Jumlah</th></tr>
+    <tr><td colspan="2"><b>A.</b> Saldo Awal Dana BOSP</td><td class="num">${fmt(opening)}</td></tr>
+    <tr><td colspan="2"><b>B.</b> Penerimaan Dana BOSP</td><td></td></tr>
+    <tr><td></td><td>1. Tahap I</td><td class="num">${fmt(inT1)}</td></tr>
+    <tr><td></td><td>2. Tahap II</td><td class="num">${fmt(inT2)}</td></tr>
+    <tr><td colspan="2">&nbsp;&nbsp;&nbsp;&nbsp;Jumlah Penerimaan</td><td class="num"><b>${fmt(tIn)}</b></td></tr>
+    <tr><td colspan="2"><b>C.</b> Pengeluaran Dana BOSP</td><td></td></tr>
+    <tr><td></td><td>1. Jenis Belanja Operasi</td><td class="num">${fmt(outOperasi)}</td></tr>
+    <tr><td></td><td>2. Jenis Belanja Modal</td><td class="num">${fmt(outModal)}</td></tr>
+    <tr><td colspan="2">&nbsp;&nbsp;&nbsp;&nbsp;Jumlah Pengeluaran</td><td class="num"><b>${fmt(tOut)}</b></td></tr>
+    <tr><td colspan="2"><b>D.</b> Sisa Dana BOSP</td><td class="num"><b>${fmt(closing)}</b></td></tr>
+    <tr><td></td><td>1. Sisa Kas Tunai</td><td class="num">${fmt(cashEnd)}</td></tr>
+    <tr><td></td><td>2. Sisa di Bank</td><td class="num">${fmt(bankEnd)}</td></tr></table>
+    <p>Bukti-bukti atas belanja tersebut disimpan pada ${esc(PROFILE.school_name)} untuk kelengkapan administrasi dan keperluan pemeriksaan sesuai peraturan perundang-undangan. Apabila bukti-bukti tersebut tidak benar yang mengakibatkan kerugian daerah, saya bertanggung jawab sepenuhnya atas kerugian daerah dimaksud sesuai kewenangan saya berdasarkan ketentuan peraturan perundang-undangan.</p>
+    <p>Demikian surat pernyataan ini dibuat dengan sebenarnya.</p>` + signBlock(curSignDate, false);
+  }
+  if(kind==="rekap_belanja"){
+    const modal = list.filter(t=>isModal(t)), jasa = list.filter(t=>t.flow==="OUT" && !isModal(t));
+    return kop()+`<h3>Rekapitulasi Belanja</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <table><tr><th>Jenis Belanja</th><th class="num">Transaksi</th><th class="num">Jumlah</th></tr>
+    <tr><td>Belanja Modal</td><td class="num">${modal.length}</td><td class="num">${fmt(sumFlow(modal,"OUT"))}</td></tr>
+    <tr><td>Belanja Barang/Jasa (Operasi)</td><td class="num">${jasa.length}</td><td class="num">${fmt(sumFlow(jasa,"OUT"))}</td></tr>
+    <tr class="total"><td>Jumlah Pengeluaran</td><td class="num">${modal.length+jasa.length}</td><td class="num">${fmt(tOut)}</td></tr></table>` + signBlock(curSignDate, true);
+  }
+  if(kind==="barekon"){
+    return kop()+`<h3>Berita Acara Rekonsiliasi</h3>
+    <p>Pada hari ini, ${esc(curSignDate)}, telah dilakukan rekonsiliasi antara catatan Bendahara BOSP dengan saldo kas dan bank ${esc(PROFILE.school_name)} untuk ${periodLabel(curPeriod.type,curPeriod.value)}, dengan hasil sebagai berikut:</p>
+    <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+    <tr><td>Saldo Awal Periode</td><td class="num">${fmt(opening)}</td></tr>
+    <tr><td>Penerimaan Periode Ini</td><td class="num">${fmt(tIn)}</td></tr>
+    <tr><td>Pengeluaran Periode Ini</td><td class="num">${fmt(tOut)}</td></tr>
+    <tr class="total"><td>Saldo Akhir menurut BKU</td><td class="num">${fmt(closing)}</td></tr>
+    <tr><td>— Saldo Tunai</td><td class="num">${fmt(cashEnd)}</td></tr>
+    <tr><td>— Saldo Bank</td><td class="num">${fmt(bankEnd)}</td></tr>
+    <tr><td>Selisih Rekonsiliasi</td><td class="num">${fmt(closing-(cashEnd+bankEnd))}</td></tr></table>
+    <p>Demikian Berita Acara Rekonsiliasi ini dibuat dengan sebenarnya.</p>` + signBlock(curSignDate, true);
+  }
+  if(kind==="lampiran_barekon" || kind==="lampiran_sp2b" || kind==="rincian_pengeluaran"){
+    const rows = list.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td></tr>`).join("");
+    const title = kind==="lampiran_barekon" ? "Lampiran Berita Acara Rekonsiliasi" : (kind==="lampiran_sp2b" ? "Lampiran SP2B — Rincian Transaksi" : "Rincian Pengeluaran Dana BOSP");
+    return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <table><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th></tr>${rows}
+    <tr class="total"><td colspan="5">Jumlah</td><td class="num">${fmt(tIn)}</td><td class="num">${fmt(tOut)}</td></tr></table>
+    <p>Saldo awal periode ${rp(opening)} · Saldo akhir periode ${rp(closing)} (Tunai ${rp(cashEnd)} · Bank ${rp(bankEnd)}).</p>` + signBlock(curSignDate, true);
+  }
+  if(kind==="rekap_pengeluaran"){
+    return kop()+`<h3>Rekap Pengeluaran Dana BOSP</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+    <tr><td>Saldo Awal Periode</td><td class="num">${fmt(opening)}</td></tr>
+    <tr><td>Total Penerimaan</td><td class="num">${fmt(tIn)}</td></tr>
+    <tr><td>Total Pengeluaran</td><td class="num">${fmt(tOut)}</td></tr>
+    <tr class="total"><td>Sisa Dana Akhir Periode</td><td class="num">${fmt(closing)}</td></tr></table>` + signBlock(curSignDate, true);
+  }
+  if(kind==="rekap_bmd"){
+    const modal = list.filter(t=>isModal(t));
+    const rows = modal.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td class="num">${fmt(t.amount)}</td></tr>`).join("");
+    return kop()+`<h3>Rekap Pembelian Barang Milik Daerah</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <table><tr><th>No</th><th>Tanggal</th><th>Nama Barang / Uraian</th><th>Penyedia</th><th class="num">Nilai</th></tr>${rows}
+    <tr class="total"><td colspan="4">Jumlah Belanja Modal</td><td class="num">${fmt(sumFlow(modal,"OUT"))}</td></tr></table>` + signBlock(curSignDate, true);
+  }
+  if(kind==="k8"){
+    let rows = "";
+    for(let m=1;m<=12;m++){
+      const ml = TX.filter(t=>t.month===m);
+      rows += `<tr><td>${BULAN[m]}</td><td class="num">${fmt(sumFlow(ml,"IN"))}</td><td class="num">${fmt(sumFlow(ml,"OUT"))}</td><td class="num">${fmt(closingBalance([1,2,3,4,5,6,7,8,9,10,11,12].slice(0,m)))}</td></tr>`;
+    }
+    return kop()+`<h3>BOS K8 — Rekapitulasi Laporan Penggunaan Dana BOS</h3><div class="meta" style="text-align:center">Tahun Anggaran ${PROFILE.fiscal_year} <span class="tag">PRATINJAU GENERIK</span></div>
+    <table><tr><th>Bulan</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir Bulan</th></tr>${rows}
+    <tr class="total"><td>Jumlah Setahun</td><td class="num">${fmt(sumFlow(TX,"IN"))}</td><td class="num">${fmt(sumFlow(TX,"OUT"))}</td><td class="num">${fmt(closingBalance(periodMonths("ANNUAL",0)))}</td></tr></table>
+    <p class="note">Format matriks generik — format resmi K8 disamakan di aplikasi penuh.</p>` + signBlock(curSignDate, true);
+  }
+  if(kind==="dokumen_perencanaan") return k7Table(months, "Dokumen Perencanaan — Rekap Transaksi per Kode Rekening");
+  if(kind==="daftar_honor"){
+    const honor = list.filter(t=>t.flow==="OUT" && t.desc.toLowerCase().includes("honor"));
+    const rows = honor.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.recipient)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amount)}</td><td></td></tr>`).join("");
+    return kop()+`<h3>Daftar Penerimaan Honor</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <table><tr><th>No</th><th>Tanggal</th><th>Penerima</th><th>Uraian</th><th class="num">Jumlah</th><th>Tanda Tangan</th></tr>${rows}
+    <tr class="total"><td colspan="4">Jumlah</td><td class="num">${fmt(sumFlow(honor,"OUT"))}</td><td></td></tr></table>` + signBlock(curSignDate, true);
+  }
+  if(kind==="per_tx"){
+    return `<div class="panel"><b>${PER_TX.label}</b><p>${PER_TX.note}</p>
+    <p><button class="btn" onclick="show('transaksi')">Buka Tab Transaksi</button></p></div>`;
+  }
+  /* SPB / SP2T / SP2B — pernyataan generik dari data periode */
+  const titles = {spb:"SPB — Surat Pernyataan Belanja", sp2t:"SP2T — Surat Pernyataan Tanggung Jawab", sp2b:"SP2B — Surat Pernyataan Pengajuan Belanja"};
+  return kop()+`<h3>${titles[kind]||"Laporan"}</h3><div style="text-align:center" class="meta">${periodLabel(curPeriod.type,curPeriod.value)} <span class="tag">PRATINJAU GENERIK</span></div>
+  <p>Yang bertanda tangan di bawah ini, Bendahara BOSP ${esc(PROFILE.school_name)}, menyatakan bahwa realisasi Dana BOSP pada ${periodLabel(curPeriod.type,curPeriod.value)} adalah sebagai berikut:</p>
+  <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+  <tr><td>Saldo Awal Periode</td><td class="num">${fmt(opening)}</td></tr>
+  <tr><td>Penerimaan</td><td class="num">${fmt(tIn)}</td></tr>
+  <tr><td>Pengeluaran</td><td class="num">${fmt(tOut)}</td></tr>
+  <tr class="total"><td>Sisa Dana (Tunai ${rp(cashEnd)} · Bank ${rp(bankEnd)})</td><td class="num">${fmt(closing)}</td></tr></table>
+  <p class="note">Pratinjau generik dari data periode yang sama — format resmi dokumen ini tersedia di aplikasi penuh.</p>` + signBlock(curSignDate, true);
+}
+function openReport(kind){
+  const slot = document.getElementById("report-slot");
+  slot.innerHTML = kind==="per_tx" ? buildReport(kind)
+    : `<div class="report-paper">${buildReport(kind)}<p class="no-print" style="margin-top:16px"><button class="btn" onclick="window.print()">Cetak Laporan</button></p></div>`;
+  slot.scrollIntoView({behavior:"smooth"});
+}
+
+/* ================= INIT ================= */
+const pkStyle = document.createElement("style");
+pkStyle.textContent = "@media print{ body.pk .view{display:none!important} body.pk #view-transaksi{display:block!important} body.pk #view-transaksi table, body.pk #view-transaksi .panel{display:none!important} body.pk #view-transaksi .report-paper{display:block!important} }";
+document.head.appendChild(pkStyle);
+const _print = window.print.bind(window);
+window.print = function(){ if(document.getElementById("view-transaksi").classList.contains("active")) document.body.classList.add("pk"); _print(); setTimeout(()=>document.body.classList.remove("pk"), 500); };
+renderDashboard(); renderProfil(); renderTransaksi(); renderImport(); renderLaporan();
+</script>
+</body>
+</html>
