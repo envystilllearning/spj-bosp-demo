@@ -32,7 +32,11 @@ th{background:#e2e8f0;text-align:left;font-size:12.5px}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.total td{font-weight:700;background:#f8fafc}
 .panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
-select,input[type=date]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:14px}
+select,input[type=date],input[type=text],input[type=number],input[type=file]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:14px;background:#fff}
+input[type=text],input[type=number]{width:100%}
+.warn-list{margin:8px 0;padding-left:20px;color:var(--warn);font-size:13px}
+.err-box{background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:10px 14px;color:#991b1b;margin-top:10px}
+.ok-box{background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:10px 14px;margin-top:10px}
 .btn{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;font-size:13.5px;font-weight:600}
 .btn:hover{background:var(--blue-d)}
 .btn.ghost{background:#fff;color:var(--blue-d);border:1px solid var(--blue)}
@@ -74,11 +78,12 @@ footer.app{padding:14px 20px;color:var(--mut);font-size:12.5px;border-top:1px so
 </style>
 </head>
 <body>
-<div class="demo-banner">DEMO STATIS — data contoh, aplikasi penuh berjalan lokal (Flask + SQLite)
-<small>Halaman ini hanya pratinjau: semua angka dihitung langsung di browser dari data contoh tertanam. Tidak ada data yang dikirim ke server.</small></div>
+<div class="demo-banner">DEMO — Semua proses berjalan 100% di browser Anda
+<small>File BKU yang Anda import diproses seluruhnya di perangkat ini dan TIDAK diupload ke server mana pun. Data hanya tersimpan di penyimpanan lokal browser Anda. Aplikasi penuh (dengan basis data) berjalan lokal: Flask + SQLite.</small></div>
 <header class="app">
   <h1>SIMPAN-BOS — Generator SPJ Dana BOSP</h1>
   <p>Sistem Pelaporan Keuangan Dana BOS · Import ARKAS → SPJ otomatis siap cetak</p>
+  <p id="src-indicator" style="font-weight:700;font-size:13px">Sumber data: Data contoh</p>
 </header>
 <div class="layout">
 <nav class="side">
@@ -96,10 +101,10 @@ footer.app{padding:14px 20px;color:var(--mut);font-size:12.5px;border-top:1px so
   <section class="view" id="view-laporan"></section>
 </main>
 </div>
-<footer class="app">Demo statis Generator SPJ Dana BOSP — data contoh SDN Contoh 01 Sukamaju, Tahun Anggaran 2025. Aplikasi penuh: Flask + SQLite, berjalan lokal di komputer sekolah (import ARKAS XLSX/CSV, input manual, batch print, export Excel).</footer>
+<footer class="app">Demo Generator SPJ Dana BOSP — import file &amp; semua perhitungan berjalan lokal di browser Anda; data tersimpan hanya di perangkat ini. Aplikasi penuh: Flask + SQLite, berjalan lokal di komputer sekolah (import ARKAS XLSX/CSV, input manual, batch print, export Excel).</footer>
 <script>
 /* ================= DATA CONTOH — persis seed_demo.py aplikasi penuh ================= */
-const PROFILE = {
+const SEED_PROFILE = {
   fiscal_year: 2025, school_name: "SDN Contoh 01 Sukamaju", npsn: "20101234",
   address: "Jl. Pendidikan No. 12, Desa Sukamaju", district: "Cibinong",
   regency: "Kab. Bogor", province: "Jawa Barat", fund_source: "BOSP Reguler",
@@ -107,8 +112,9 @@ const PROFILE = {
   treasurer_name: "Budi Santoso, S.Pd.", treasurer_nip: "19820723 201001 1 005",
   sign_city: "Bogor", initial_bank_balance: 2500000, initial_cash_balance: 750000
 };
+let PROFILE = Object.assign({}, SEED_PROFILE);
 /* [tanggal, no bukti, kode rekening, uraian, penerima, channel, flow, nominal] */
-const TX = [
+const SEED_TX = [
 ["2025-01-10","BKU-001","4.3.1.01","Penerimaan Dana BOSP Tahap 1 Tahun 2025","Pemerintah / Bank Penyalur","BANK","IN",54000000],
 ["2025-01-13","BKU-002","5.2.2.01.01","Belanja ATK untuk kegiatan pembelajaran","Toko Berkah ATK","CASH","OUT",1850000],
 ["2025-01-15","BKU-003","5.2.1.01.01","Honorarium guru honorer bulan Januari","Guru Honorer SDN","BANK","OUT",6000000],
@@ -138,6 +144,433 @@ const TX = [
 ["2025-03-28","BKU-027","5.2.2.05.01","Belanja konsumsi ujian sekolah","Warung Bu Sari","CASH","OUT",825000]
 ].map(r => ({date:r[0], voucher:r[1], code:r[2], desc:r[3], recipient:r[4], channel:r[5], flow:r[6], amount:r[7],
   month:+r[0].slice(5,7), quarter:Math.ceil(+r[0].slice(5,7)/3), stage:(+r[0].slice(5,7)<=6?1:2), semester:(+r[0].slice(5,7)<=6?1:2)}));
+let TX = SEED_TX;
+
+/* ===IMPORTER-START=== */
+/* =====================================================================
+   PARSER CSV & XLSX + IMPORTER BKU ARKAS — port vanilla JS dari
+   fungsi importer di app.py aplikasi penuh (perilaku sama).
+   Blok ini MURNI: tanpa DOM/localStorage, agar bisa diuji di Node.
+   ===================================================================== */
+const COLUMN_ALIASES = {
+  tx_date: ["tanggal", "tgl", "tgl transaksi", "tanggal transaksi"],
+  voucher_no: ["no bukti", "no. bukti", "bukti", "nomor bukti", "no kwitansi", "no. kwitansi"],
+  account_code: ["kode rekening", "kode", "kode rek", "rekening"],
+  description: ["uraian", "keterangan", "uraian transaksi"],
+  amount_in: ["penerimaan", "debet", "debit", "masuk", "uang masuk"],
+  amount_out: ["pengeluaran", "kredit", "keluar", "uang keluar"],
+  amount: ["jumlah", "nominal", "nilai"],
+  recipient_name: ["nama penerima", "penerima", "toko", "rekanan", "nama toko", "penyedia"],
+  channel: ["kas/bank", "kas bank", "channel", "sumber kas", "jenis kas"]
+};
+const SUBTOTAL_WORDS = ["jumlah", "total", "saldo", "subtotal", "sub total"];
+
+/* --- sanitizer nominal gaya Indonesia (port parse_amount) --- */
+function parseAmount(raw){
+  if(raw === null || raw === undefined) return null;
+  if(typeof raw === "number") return raw !== 0 ? raw : null;
+  let s = String(raw).trim();
+  if(!s) return null;
+  const negative = s.startsWith("(") && s.endsWith(")");
+  s = s.replace(/[()]/g, "");
+  s = s.replace(/rp\.?/gi, "").replace(/ /g, " ").trim();
+  s = s.replace(/[^0-9.,-]/g, "");
+  if(!s || s === "-" || s === "." || s === ",") return null;
+  if(s.includes(",") && s.includes(".")){            /* 1.500.000,50 */
+    s = s.replace(/\./g, "").replace(",", ".");
+  } else if(s.includes(",")){
+    const idx = s.lastIndexOf(","), tail = s.slice(idx + 1);
+    if(tail.length === 2) s = s.slice(0, idx).replace(/\./g, "") + "." + tail;
+    else s = s.replace(/,/g, "");
+  } else if(s.includes(".")){
+    const parts = s.split(".");
+    if(parts.slice(1).every(p => p.length === 3)) s = parts.join("");
+  }
+  const val = parseFloat(s);
+  if(isNaN(val)) return null;
+  const v = negative ? -val : val;
+  return v !== 0 ? v : null;
+}
+
+/* --- sanitizer tanggal (port parse_date) + serial Excel --- */
+function _iso(y, m, d){
+  if(m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const p = (x, n) => String(x).padStart(n, "0");
+  return y + "-" + p(m, 2) + "-" + p(d, 2);
+}
+function excelSerialToISO(n){
+  /* Epoch Excel 1899-12-30 = 25569 hari sebelum epoch Unix. */
+  const d = new Date(Math.round((n - 25569) * 86400000));
+  return _iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+}
+function parseDate(raw){
+  if(raw === null || raw === undefined) return null;
+  if(raw instanceof Date && !isNaN(raw))
+    return _iso(raw.getFullYear(), raw.getMonth() + 1, raw.getDate());
+  if(typeof raw === "number"){
+    if(raw >= 30000 && raw <= 60000) return excelSerialToISO(raw);
+    return null;
+  }
+  const s = String(raw).trim();
+  if(!s) return null;
+  let m;
+  if(m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)) return _iso(+m[1], +m[2], +m[3]);
+  if(m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/)) return _iso(+m[1], +m[2], +m[3]);
+  if(m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/)) return _iso(+m[3], +m[2], +m[1]);
+  if(m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2})$/)) return _iso(2000 + (+m[3]), +m[2], +m[1]);
+  return null;
+}
+
+/* --- pemetaan header (port _norm_header / map_header / find_header) --- */
+function normHeader(cell){
+  return String(cell === null || cell === undefined ? "" : cell)
+    .trim().toLowerCase().replace(/\s+/g, " ").replace(/^\.+|\.+$/g, "");
+}
+function mapHeader(row){
+  const mapping = {};
+  row.forEach((cellVal, idx) => {
+    const h = normHeader(cellVal);
+    if(!h) return;
+    for(const field of Object.keys(COLUMN_ALIASES)){
+      if(COLUMN_ALIASES[field].includes(h) ||
+         COLUMN_ALIASES[field].some(a => h.startsWith(a)))
+        if(!(field in mapping)) mapping[field] = idx;
+    }
+  });
+  if("tx_date" in mapping && "description" in mapping &&
+     ("amount_in" in mapping || "amount_out" in mapping || "amount" in mapping))
+    return mapping;
+  return null;
+}
+function findHeader(rows){
+  for(let i = 0; i < Math.min(rows.length, 15); i++){
+    const m = mapHeader(rows[i]);
+    if(m) return [i, m];
+  }
+  return null;
+}
+
+/* --- channel (port detect_channel): kolom eksplisit menang --- */
+function detectChannel(cellVal, flow){
+  if(cellVal !== null && cellVal !== undefined){
+    const s = String(cellVal).trim().toLowerCase();
+    if(s.includes("bank") || s === "b") return "BANK";
+    if(s.includes("tunai") || s.includes("kas") || s === "t") return "CASH";
+  }
+  return flow === "IN" ? "BANK" : "CASH";
+}
+
+/* --- parser CSV vanilla: delimiter otomatis, quoted fields, BOM --- */
+function parseCSVText(text){
+  if(text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const counts = {",": 0, ";": 0, "\t": 0};
+  const scanLines = text.split(/\r\n|\r|\n/).filter(l => l.trim().length).slice(0, 5);
+  for(const line of scanLines){
+    let inQ = false;
+    for(const ch of line){
+      if(ch === '"') inQ = !inQ;
+      else if(!inQ && ch in counts) counts[ch]++;
+    }
+  }
+  let delim = ",";
+  for(const k of [";", "\t", ","]) if(counts[k] > counts[delim]) delim = k;
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  for(let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if(quoted){
+      if(ch === '"'){
+        if(text[i + 1] === '"'){ field += '"'; i++; }
+        else quoted = false;
+      } else field += ch;
+    } else if(ch === '"'){
+      quoted = true;
+    } else if(ch === delim){
+      row.push(field); field = "";
+    } else if(ch === "\n" || ch === "\r"){
+      if(ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      rows.push(row); row = [];
+    } else field += ch;
+  }
+  row.push(field);
+  rows.push(row);
+  if(rows.length && rows[rows.length - 1].every(c => String(c).trim() === ""))
+    rows.pop();
+  return rows;
+}
+
+/* --- parser XLSX minimalis vanilla: ZIP manual + XML string/regex ---
+   Decompress deflate memakai DecompressionStream('deflate-raw'). */
+async function _unzipEntries(buf){
+  const u8 = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  let eocd = -1;
+  const floor = Math.max(0, u8.length - 22 - 65536);
+  for(let i = u8.length - 22; i >= floor; i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("File bukan ZIP/XLSX yang valid (EOCD tidak ditemukan).");
+  const entries = {};
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder("utf-8");
+  for(let n = 0; n < count; n++){
+    if(dv.getUint32(off, true) !== 0x02014b50) break;
+    const nlen = dv.getUint16(off + 28, true),
+          elen = dv.getUint16(off + 30, true),
+          clen = dv.getUint16(off + 32, true);
+    entries[dec.decode(u8.subarray(off + 46, off + 46 + nlen))] = {
+      method: dv.getUint16(off + 10, true),
+      csize: dv.getUint32(off + 20, true),
+      lho: dv.getUint32(off + 42, true)
+    };
+    off += 46 + nlen + elen + clen;
+  }
+  async function extract(name){
+    const e = entries[name];
+    if(!e) return null;
+    const start = e.lho + 30 + dv.getUint16(e.lho + 26, true) +
+                  dv.getUint16(e.lho + 28, true);
+    const comp = u8.subarray(start, start + e.csize);
+    if(e.method === 0) return comp;
+    if(e.method === 8){
+      const ds = new DecompressionStream("deflate-raw");
+      const out = await new Response(
+        new Blob([comp]).stream().pipeThrough(ds)).arrayBuffer();
+      return new Uint8Array(out);
+    }
+    throw new Error("Metode kompresi ZIP tidak didukung: " + e.method);
+  }
+  return {entries, extract};
+}
+function _xmlDecode(s){
+  return s.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+          .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
+          .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+          .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+          .replace(/&amp;/g, "&");
+}
+function _parseSharedStrings(xml){
+  const out = [];
+  if(!xml) return out;
+  const siRe = /<si>([\s\S]*?)<\/si>/g;
+  let m;
+  while((m = siRe.exec(xml))){
+    const parts = [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)]
+      .map(x => _xmlDecode(x[1]));
+    out.push(parts.join(""));
+  }
+  return out;
+}
+function _colIndex(letters){
+  let n = 0;
+  for(const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+function _parseSheet(xml, shared){
+  const rows = [];
+  const rowRe = /<row[^>]*>([\s\S]*?)<\/row>/g;
+  let rm;
+  while((rm = rowRe.exec(xml))){
+    const cells = [];
+    let max = -1;
+    const cRe = /<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    let cm;
+    while((cm = cRe.exec(rm[1]))){
+      const attrs = cm[1], inner = cm[2] || "";
+      const rM = attrs.match(/r="([A-Z]+)\d+"/);
+      const idx = rM ? _colIndex(rM[1]) : max + 1;
+      const tM = attrs.match(/t="([^"]+)"/);
+      const t = tM ? tM[1] : "n";
+      let val = null;
+      if(t === "inlineStr"){
+        const tm = inner.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+        val = tm ? _xmlDecode(tm[1]) : "";
+      } else {
+        const vm = inner.match(/<v>([\s\S]*?)<\/v>/);
+        if(vm){
+          const raw = vm[1];
+          if(t === "s") val = shared[+raw] !== undefined ? shared[+raw] : "";
+          else if(t === "b") val = raw === "1";
+          else if(t === "str") val = _xmlDecode(raw);
+          else {
+            const num = parseFloat(raw);
+            val = isNaN(num) ? _xmlDecode(raw) : num;
+          }
+        }
+      }
+      cells[idx] = val;
+      if(idx > max) max = idx;
+    }
+    const row = [];
+    for(let i = 0; i <= max; i++) row.push(cells[i] === undefined ? null : cells[i]);
+    rows.push(row);
+  }
+  return rows;
+}
+async function parseXLSX(arrayBuffer){
+  const zip = await _unzipEntries(arrayBuffer);
+  const dec = new TextDecoder("utf-8");
+  const ssBytes = await zip.extract("xl/sharedStrings.xml");
+  const shared = ssBytes ? _parseSharedStrings(dec.decode(ssBytes)) : [];
+  let sheetPath = "xl/worksheets/sheet1.xml";
+  const wbBytes = await zip.extract("xl/workbook.xml");
+  const relBytes = await zip.extract("xl/_rels/workbook.xml.rels");
+  if(wbBytes && relBytes){
+    const wb = dec.decode(wbBytes), rels = dec.decode(relBytes);
+    const relMap = {};
+    for(const m of rels.matchAll(/<Relationship\b[^>]*>/g)){
+      const id = /Id="([^"]+)"/.exec(m[0]), tg = /Target="([^"]+)"/.exec(m[0]);
+      if(id && tg) relMap[id[1]] = tg[1];
+    }
+    const shM = wb.match(/<sheet[^>]*r:id="([^"]+)"/);
+    if(shM && relMap[shM[1]]){
+      let t = relMap[shM[1]].replace(/^\//, "");
+      sheetPath = t.startsWith("xl/") ? t : "xl/" + t.replace(/^\.\//, "");
+    }
+  }
+  let sheetBytes = await zip.extract(sheetPath);
+  if(!sheetBytes){
+    const alt = Object.keys(zip.entries)
+      .find(k => /^xl\/worksheets\/[^/]+\.xml$/.test(k));
+    if(alt) sheetBytes = await zip.extract(alt);
+  }
+  if(!sheetBytes) throw new Error("Sheet pertama tidak ditemukan di file XLSX.");
+  return _parseSheet(dec.decode(sheetBytes), shared);
+}
+
+/* --- pipeline import (port import_rows dari app.py) ---
+   existingList: transaksi yang sudah ada (untuk deteksi duplikat). */
+function importRows(rows, fiscalYear, existingList){
+  const res = {inserted: [], skipped: 0, duplicates: 0, warnings: [],
+               headerFound: false};
+  const hf = findHeader(rows);
+  if(!hf){
+    res.warnings.push("Header tabel tidak ditemukan dalam 15 baris pertama file.");
+    return res;
+  }
+  const headerIdx = hf[0], mapping = hf[1];
+  res.headerFound = true;
+  const keyOf = t => [t.date, String(t.desc).toLowerCase(), t.amount, t.flow].join("|");
+  const existing = new Set((existingList || []).map(keyOf));
+  const cell = (row, f) => {
+    const i = mapping[f];
+    return (i === undefined || i >= row.length) ? null : row[i];
+  };
+  for(const row of rows.slice(headerIdx + 1)){
+    if(!row || row.every(c => c === null || c === undefined || String(c).trim() === "")){
+      res.skipped++; continue;
+    }
+    const txDate = parseDate(cell(row, "tx_date"));
+    const descRaw = cell(row, "description");
+    const desc = descRaw === null || descRaw === undefined ? "" : String(descRaw).trim();
+    const vRaw = cell(row, "voucher_no");
+    const voucher = vRaw === null || vRaw === undefined ? "" : String(vRaw).trim();
+    let amtIn = parseAmount(cell(row, "amount_in"));
+    let amtOut = parseAmount(cell(row, "amount_out"));
+    if(amtIn === null && amtOut === null && mapping.amount !== undefined){
+      const v = parseAmount(cell(row, "amount"));
+      if(v !== null){ if(v >= 0) amtIn = v; else amtOut = Math.abs(v); }
+    }
+    if(txDate === null || !desc || (amtIn === null && amtOut === null)){
+      res.skipped++; continue;
+    }
+    if(SUBTOTAL_WORDS.some(w => desc.toLowerCase().includes(w)) && !voucher){
+      res.skipped++; continue;
+    }
+    let flow, amount;
+    if(amtIn !== null){ flow = "IN"; amount = Math.abs(amtIn); }
+    else { flow = "OUT"; amount = Math.abs(amtOut); }
+    const channel = detectChannel(cell(row, "channel"), flow);
+    const m = +txDate.slice(5, 7);
+    const tx = {
+      date: txDate, voucher: voucher,
+      code: cell(row, "account_code") == null ? "" : String(cell(row, "account_code")).trim(),
+      desc: desc,
+      recipient: cell(row, "recipient_name") == null ? "" : String(cell(row, "recipient_name")).trim(),
+      channel: channel, flow: flow, amount: amount,
+      month: m, quarter: Math.ceil(m / 3),
+      stage: m <= 6 ? 1 : 2, semester: m <= 6 ? 1 : 2
+    };
+    const key = keyOf(tx);
+    if(existing.has(key)){ res.duplicates++; continue; }
+    existing.add(key);
+    res.inserted.push(tx);
+    if(!voucher)
+      res.warnings.push(txDate + " — '" + desc.slice(0, 60) + "' tanpa nomor bukti.");
+    if(fiscalYear && +txDate.slice(0, 4) !== fiscalYear)
+      res.warnings.push(txDate + " — '" + desc.slice(0, 60) +
+        "' di luar tahun anggaran " + fiscalYear + ".");
+  }
+  return res;
+}
+if(typeof module !== "undefined" && module.exports){
+  module.exports = {parseCSVText, parseXLSX, importRows, parseAmount,
+                    parseDate, excelSerialToISO, findHeader, mapHeader,
+                    detectChannel};
+}
+/* ===IMPORTER-END=== */
+
+/* ================= STATE & PERSISTENSI LOKAL =================
+   Data file user + profil tersimpan HANYA di localStorage browser ini. */
+const LS_DATA = "spjbosp.demo.v1.data";
+const LS_PROFILE = "spjbosp.demo.v1.profile";
+let DATA_SOURCE = {type: "seed", filename: null};
+let LAST_IMPORT = null;
+
+function normalizeTx(t){
+  const m = +String(t.date).slice(5, 7);
+  return Object.assign({}, t, {month: m, quarter: Math.ceil(m / 3),
+    stage: m <= 6 ? 1 : 2, semester: m <= 6 ? 1 : 2});
+}
+function saveState(){
+  try{
+    localStorage.setItem(LS_PROFILE,
+      JSON.stringify({version: 1, profile: PROFILE}));
+    if(DATA_SOURCE.type === "file")
+      localStorage.setItem(LS_DATA, JSON.stringify(
+        {version: 1, source: DATA_SOURCE, tx: TX}));
+    else localStorage.removeItem(LS_DATA);
+  }catch(e){ /* penyimpanan tidak tersedia — abaikan */ }
+}
+function loadState(){
+  try{
+    const p = JSON.parse(localStorage.getItem(LS_PROFILE) || "null");
+    if(p && p.version === 1 && p.profile)
+      PROFILE = Object.assign({}, SEED_PROFILE, p.profile);
+    const d = JSON.parse(localStorage.getItem(LS_DATA) || "null");
+    if(d && d.version === 1 && Array.isArray(d.tx) && d.tx.length){
+      TX = d.tx.map(normalizeTx);
+      DATA_SOURCE = d.source || {type: "file", filename: "(file tersimpan)"};
+    }
+  }catch(e){ /* abaikan — pakai data contoh */ }
+}
+function dataTag(){
+  return DATA_SOURCE.type === "file" ? "DATA DARI FILE ANDA" : "DEMO — DATA CONTOH";
+}
+function refreshIndicator(){
+  const el = document.getElementById("src-indicator");
+  if(el) el.textContent = DATA_SOURCE.type === "file"
+    ? "Sumber data: File Anda: " + DATA_SOURCE.filename
+    : "Sumber data: Data contoh";
+}
+function renderAll(){
+  renderDashboard(); renderProfil(); renderTransaksi();
+  renderImport(); renderLaporan(); refreshIndicator();
+}
+function resetToSeed(){
+  if(!confirm("Kembali ke data contoh? Data hasil import dan perubahan profil di browser ini akan dihapus.")) return;
+  TX = SEED_TX;
+  PROFILE = Object.assign({}, SEED_PROFILE);
+  DATA_SOURCE = {type: "seed", filename: null};
+  LAST_IMPORT = null;
+  try{
+    localStorage.removeItem(LS_DATA);
+    localStorage.removeItem(LS_PROFILE);
+  }catch(e){}
+  renderAll();
+}
 
 /* ================= HELPERS ================= */
 const BULAN = ["","Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -257,34 +690,58 @@ function renderDashboard(){
     rows += `<tr><td>${BULAN[m]}</td><td class="num">${fmt(sumFlow(list,"IN"))}</td><td class="num">${fmt(sumFlow(list,"OUT"))}</td>
       <td class="num">${fmt(closingBalance([m]))}</td><td class="num">${list.length}</td></tr>`;
   }
+  const mlist = [...new Set(TX.map(t=>t.month))].sort((a,b)=>a-b);
   document.getElementById("view-dashboard").innerHTML = `
-  <h2>Dashboard — ${esc(PROFILE.school_name)} <span class="tag">DEMO — DATA CONTOH</span></h2>
+  <h2>Dashboard — ${esc(PROFILE.school_name)} <span class="tag">${dataTag()}</span></h2>
   <div class="cards">
     <div class="card"><div class="lbl">Saldo Awal Tahun</div><div class="val">${rp(saldoAwal)}</div><div class="sub">Bank ${rp(PROFILE.initial_bank_balance)} · Tunai ${rp(PROFILE.initial_cash_balance)}</div></div>
     <div class="card"><div class="lbl">Total Penerimaan</div><div class="val">${rp(tIn)}</div><div class="sub">${TX.filter(t=>t.flow==="IN").length} transaksi masuk</div></div>
     <div class="card"><div class="lbl">Total Pengeluaran</div><div class="val">${rp(tOut)}</div><div class="sub">${TX.filter(t=>t.flow==="OUT").length} transaksi keluar</div></div>
     <div class="card"><div class="lbl">Saldo Akhir</div><div class="val">${rp(saldoAkhir)}</div><div class="sub">Bank ${rp(bank)} · Tunai ${rp(cash)}</div></div>
-    <div class="card"><div class="lbl">Jumlah Transaksi</div><div class="val">${TX.length}</div><div class="sub">Januari–Maret ${PROFILE.fiscal_year} (data contoh)</div></div>
+    <div class="card"><div class="lbl">Jumlah Transaksi</div><div class="val">${TX.length}</div><div class="sub">${mlist.length ? BULAN[mlist[0]]+"–"+BULAN[mlist[mlist.length-1]]+" "+PROFILE.fiscal_year : "—"}</div></div>
   </div>
   <div class="panel"><b>Ringkasan per Bulan</b>
   <table style="margin-top:10px"><tr><th>Bulan</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir Bulan</th><th class="num">Transaksi</th></tr>${rows}</table>
   <p class="note">Di aplikasi penuh, dashboard ini terisi otomatis dari hasil import ARKAS / input manual dan mencakup 12 bulan penuh.</p></div>`;
 }
 
-/* ================= PROFIL ================= */
+/* ================= PROFIL (BISA DIEDIT, TERSIMPAN LOKAL) ================= */
 function renderProfil(){
-  const rows = [["Nama Sekolah",PROFILE.school_name],["NPSN",PROFILE.npsn],["Alamat",PROFILE.address],
-    ["Kecamatan",PROFILE.district],["Kabupaten/Kota",PROFILE.regency],["Provinsi",PROFILE.province],
-    ["Tahun Anggaran",PROFILE.fiscal_year],["Sumber Dana",PROFILE.fund_source],
-    ["Kepala Sekolah",PROFILE.principal_name+" — NIP. "+PROFILE.principal_nip],
-    ["Bendahara BOSP",PROFILE.treasurer_name+" — NIP. "+PROFILE.treasurer_nip],
-    ["Kota Tanda Tangan",PROFILE.sign_city],
-    ["Saldo Awal Bank",rp(PROFILE.initial_bank_balance)],["Saldo Awal Kas Tunai",rp(PROFILE.initial_cash_balance)]]
-    .map(r=>`<tr><th style="width:220px">${r[0]}</th><td>${esc(r[1])}</td></tr>`).join("");
+  const F = [
+    ["school_name","Nama Sekolah","text"],["npsn","NPSN","text"],
+    ["address","Alamat","text"],["district","Kecamatan","text"],
+    ["regency","Kabupaten/Kota","text"],["province","Provinsi","text"],
+    ["fiscal_year","Tahun Anggaran","number"],["fund_source","Sumber Dana","text"],
+    ["principal_name","Nama Kepala Sekolah","text"],["principal_nip","NIP Kepala Sekolah","text"],
+    ["treasurer_name","Nama Bendahara BOSP","text"],["treasurer_nip","NIP Bendahara","text"],
+    ["sign_city","Kota Tanda Tangan","text"],
+    ["initial_bank_balance","Saldo Awal Bank (Rp)","text"],
+    ["initial_cash_balance","Saldo Awal Kas Tunai (Rp)","text"]];
+  const rows = F.map(f=>`<tr><th style="width:220px">${f[1]}</th>
+    <td><input type="${f[2]}" id="pf-${f[0]}" value="${esc(f[0]==="initial_bank_balance"||f[0]==="initial_cash_balance" ? fmt(PROFILE[f[0]]) : PROFILE[f[0]])}"></td></tr>`).join("");
   document.getElementById("view-profil").innerHTML = `
-  <h2>Profil Sekolah <span class="tag">DEMO — DATA CONTOH, READ-ONLY</span></h2>
+  <h2>Profil Sekolah <span class="tag">${dataTag()}</span></h2>
   <div class="panel"><table>${rows}</table>
-  <p class="note">Di aplikasi penuh, profil ini dapat diedit (termasuk nama bank, nomor rekening, kode sekolah, dan nomor/tanggal DPA untuk SPTJM) dan dipakai otomatis di kop &amp; blok tanda tangan semua laporan.</p></div>`;
+  <p style="margin-top:12px"><button class="btn no-print" onclick="saveProfil()">Simpan Profil</button>
+  <span class="note">Profil dipakai otomatis di kop &amp; blok tanda tangan semua laporan, dan tersimpan hanya di browser ini (localStorage) — tidak dikirim ke server mana pun. Saldo awal boleh ditulis berformat ribuan, mis. 2.500.000.</span></p>
+  <div id="profil-note"></div></div>`;
+}
+function saveProfil(){
+  const g = id => document.getElementById("pf-"+id);
+  const txt = id => g(id).value.trim();
+  const num = id => { const v = parseAmount(g(id).value); return v === null ? 0 : v; };
+  ["school_name","npsn","address","district","regency","province",
+   "fund_source","principal_name","principal_nip","treasurer_name",
+   "treasurer_nip","sign_city"].forEach(k=>{ if(txt(k)) PROFILE[k] = txt(k); });
+  const fy = parseInt(txt("fiscal_year"), 10);
+  if(fy >= 2000 && fy <= 2100) PROFILE.fiscal_year = fy;
+  PROFILE.initial_bank_balance = num("initial_bank_balance");
+  PROFILE.initial_cash_balance = num("initial_cash_balance");
+  saveState();
+  renderAll();
+  const n = document.getElementById("profil-note");
+  if(n) n.innerHTML = `<div class="ok-box">Profil tersimpan di browser ini dan sudah dipakai di semua laporan.</div>`;
+  show("profil");
 }
 
 /* ================= TRANSAKSI + KUITANSI ================= */
@@ -296,9 +753,9 @@ function renderTransaksi(){
     <td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td>
     <td class="no-print"><button class="btn ghost" onclick="showKuitansi(${TX.indexOf(t)})">Kuitansi</button></td></tr>`).join("");
   document.getElementById("view-transaksi").innerHTML = `
-  <h2>Transaksi <span class="tag">DEMO — DATA CONTOH</span></h2>
+  <h2>Transaksi <span class="tag">${dataTag()}</span></h2>
   <div class="panel no-print"><label>Filter bulan: </label>
-    <select id="tx-filter"><option value="0">Semua bulan</option>${[1,2,3].map(m=>`<option value="${m}" ${txMonthFilter===m?"selected":""}>${BULAN[m]}</option>`).join("")}</select>
+    <select id="tx-filter"><option value="0">Semua bulan</option>${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>`<option value="${m}" ${txMonthFilter===m?"selected":""}>${BULAN[m]}</option>`).join("")}</select>
     <span class="note">Menampilkan ${list.length} dari ${TX.length} transaksi.</span></div>
   <table><tr><th>Tanggal</th><th>Kode Rekening</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th>Kas</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="no-print">Dokumen</th></tr>${rows}</table>
   <div id="kuitansi-slot"></div>`;
@@ -320,28 +777,72 @@ function showKuitansi(idx){
   document.getElementById("kuitansi-slot").scrollIntoView({behavior:"smooth"});
 }
 
-/* ================= IMPORT (SIMULASI) ================= */
+/* ================= IMPORT FILE SENDIRI (100% DI BROWSER) ================= */
 function renderImport(){
+  const srcTxt = DATA_SOURCE.type === "file"
+    ? "File Anda: <b>" + esc(DATA_SOURCE.filename) + "</b> (" + TX.length + " transaksi)"
+    : "Data contoh bawaan (" + TX.length + " transaksi)";
+  let result = "";
+  if(LAST_IMPORT){
+    const r = LAST_IMPORT.res;
+    if(r.headerFound){
+      result = `<div class="ok-box"><b>Hasil import ${esc(LAST_IMPORT.filename)}</b>
+      ${LAST_IMPORT.replacing ? " — data contoh digantikan oleh data file ini." : " — ditambahkan ke data file Anda saat ini; duplikat tertolak."}
+      <table style="margin-top:8px"><tr><th class="num">Masuk</th><th class="num">Dilewati</th><th class="num">Duplikat</th></tr>
+      <tr><td class="num">${r.inserted.length}</td><td class="num">${r.skipped}</td><td class="num">${r.duplicates}</td></tr></table>
+      ${r.warnings.length ? "<b>Peringatan:</b><ul class='warn-list'>" + r.warnings.map(w=>`<li>${esc(w)}</li>`).join("") + "</ul>" : "<p class='note'>Tidak ada peringatan.</p>"}
+      </div>`;
+    } else {
+      result = `<div class="err-box"><b>Import gagal:</b> ${r.warnings.map(w=>esc(w)).join(" ")}</div>`;
+    }
+  }
   document.getElementById("view-import").innerHTML = `
-  <h2>Import Data ARKAS <span class="tag">DEMO — SIMULASI</span></h2>
+  <h2>Import Data ARKAS <span class="tag">FILE ANDA DIPROSES 100% DI BROWSER</span></h2>
   <div class="panel">
-    <p>Di aplikasi penuh, bendahara mengunggah file ekspor BKU dari ARKAS (<b>.xlsx / .csv</b>). Aplikasi otomatis:</p>
+    <p>Unggah file ekspor BKU dari ARKAS (<b>.xlsx / .csv</b>). File dibaca dan diproses
+    <b>seluruhnya di perangkat ini</b> — tidak diupload ke server mana pun. Hasilnya langsung
+    menggantikan data contoh di Dashboard, Transaksi, dan semua Laporan.</p>
+    <p><input type="file" id="imp-file" accept=".xlsx,.csv">
+    <span class="note">Pilih file untuk langsung mengimport.</span></p>
+    <div id="import-result">${result}</div>
+    <hr>
+    <p>Sumber data saat ini: ${srcTxt}</p>
+    <p><button class="btn ghost no-print" onclick="resetToSeed()">Kembali ke Data Contoh</button>
+    <span class="note">Menghapus data hasil import &amp; perubahan profil dari browser ini.</span></p>
+    <details><summary><b>Cara kerja importer (sama seperti aplikasi penuh)</b></summary>
     <ol>
       <li>Mendeteksi baris header di 15 baris pertama (file ARKAS punya kop di atas tabel);</li>
       <li>Memetakan varian nama kolom (Tanggal, No. Bukti, Kode Rekening, Uraian, Penerimaan, Pengeluaran, Penerima, Kas/Bank);</li>
-      <li>Membersihkan nominal Indonesia (<i>Rp 1.500.000,50</i> → angka) dan format tanggal;</li>
+      <li>Membersihkan nominal Indonesia (<i>Rp 1.500.000,50</i> → angka) dan format tanggal (termasuk tanggal serial Excel);</li>
       <li>Melewati baris subtotal/kosong dan menolak duplikat (tanggal + uraian + nominal + arus yang sama);</li>
-      <li>Memberi peringatan untuk transaksi tanpa nomor bukti atau di luar tahun anggaran.</li>
-    </ol>
-    <p><button class="btn no-print" onclick="showImportSim()">Contoh Hasil Import</button></p>
-    <div id="import-sim"></div>
+      <li>Memberi peringatan untuk transaksi tanpa nomor bukti atau di luar tahun anggaran profil.</li>
+    </ol></details>
   </div>`;
+  const fi = document.getElementById("imp-file");
+  if(fi) fi.addEventListener("change", ()=>{ if(fi.files.length) handleImportFile(fi.files[0]); });
 }
-function showImportSim(){
-  document.getElementById("import-sim").innerHTML = `
-  <table><tr><th>File</th><th class="num">Baris Terbaca</th><th class="num">Masuk</th><th class="num">Dilewati</th><th class="num">Duplikat</th></tr>
-  <tr><td>BKU_AR KAS_2025.xlsx (contoh)</td><td class="num">31</td><td class="num">27</td><td class="num">3</td><td class="num">1</td></tr></table>
-  <p class="note">Contoh statis untuk demo: 27 transaksi contoh di halaman Transaksi adalah hasil import ini. Angka ringkasan di atas ilustrasi format hasil import aplikasi penuh.</p>`;
+async function handleImportFile(file){
+  const slot = document.getElementById("import-result");
+  if(slot) slot.innerHTML = `<p class="note">Memproses ${esc(file.name)} …</p>`;
+  try{
+    let rows;
+    if(/\.csv$/i.test(file.name)) rows = parseCSVText(await file.text());
+    else if(/\.xlsx$/i.test(file.name)) rows = await parseXLSX(await file.arrayBuffer());
+    else throw new Error("Format tidak didukung — gunakan file .xlsx atau .csv.");
+    const replacing = DATA_SOURCE.type === "seed";
+    const res = importRows(rows, PROFILE.fiscal_year, replacing ? [] : TX);
+    LAST_IMPORT = {filename: file.name, res: res, replacing: replacing};
+    if(res.headerFound){
+      TX = (replacing ? [] : TX).concat(res.inserted)
+        .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+      DATA_SOURCE = {type: "file", filename: file.name};
+      saveState();
+    }
+    renderAll();
+    show("import");
+  }catch(err){
+    if(slot) slot.innerHTML = `<div class="err-box"><b>Import gagal:</b> ${esc(err.message || err)}</div>`;
+  }
 }
 
 /* ================= LAPORAN — MENU 4 KELOMPOK PERSIS SIMPAN-BOS ================= */
@@ -389,7 +890,7 @@ function renderLaporan(){
   <div class="panel no-print">${selector}
     <span style="margin-left:18px"><label>Tanggal Pengesahan: </label><b>${esc(curSignDate)}</b></span>
     <div class="pill-grid">${g.buttons.map(b=>`<button class="pill" onclick="openReport('${b[0]}')"><span class="ic">▤</span>${b[1]}</button>`).join("")}</div>
-    <p class="note">Tombol laporan pembukuan (BKU, Buku Pembantu, K7/K7A/K7B/K7C, SPTJM, Rekap, BA Rekonsiliasi) dihitung langsung dari data contoh. Dokumen bertanda per-transaksi dan format pernyataan generik (SPB/SP2T/SP2B/K8/Form 1C) menampilkan pratinjau dari data periode yang sama; format resminya tersedia di aplikasi penuh.</p>
+    <p class="note">Tombol laporan pembukuan (BKU, Buku Pembantu, K7/K7A/K7B/K7C, SPTJM, Rekap, BA Rekonsiliasi) dihitung langsung dari data aktif (data contoh atau file import Anda). Dokumen bertanda per-transaksi dan format pernyataan generik (SPB/SP2T/SP2B/K8/Form 1C) menampilkan pratinjau dari data periode yang sama; format resminya tersedia di aplikasi penuh.</p>
   </div>
   <div id="report-slot"></div>`;
   document.querySelectorAll("[data-group]").forEach(b=> b.addEventListener("click", ()=>{
@@ -597,7 +1098,8 @@ pkStyle.textContent = "@media print{ body.pk .view{display:none!important} body.
 document.head.appendChild(pkStyle);
 const _print = window.print.bind(window);
 window.print = function(){ if(document.getElementById("view-transaksi").classList.contains("active")) document.body.classList.add("pk"); _print(); setTimeout(()=>document.body.classList.remove("pk"), 500); };
-renderDashboard(); renderProfil(); renderTransaksi(); renderImport(); renderLaporan();
+loadState();
+renderAll();
 </script>
 </body>
 </html>
