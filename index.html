@@ -69,6 +69,21 @@ input[type=text],input[type=number]{width:100%}
 footer.app{padding:14px 20px;color:var(--mut);font-size:12.5px;border-top:1px solid var(--line);background:#fff}
 .kwit{border:2px solid #000;padding:20px 24px}
 .kwit .amt{font-size:16px;font-weight:700}
+.formal{font-family:"Times New Roman",Times,serif;font-size:15px;line-height:1.55;color:#000}
+.formal p{margin:8px 0;text-align:justify}
+.formal table{font-size:14px}
+.doc-meta{width:100%;border-collapse:collapse;margin:10px 0}
+.doc-meta td{border:0;padding:3px 8px 3px 0;vertical-align:top}
+.doc-meta td:first-child{width:230px}
+.doc-meta td.r{text-align:right}
+.doc-tbl th,.doc-tbl td{border:1px solid #333}
+.doc-note{font-size:13px;color:#333}
+.doc-list{margin:6px 0 6px 20px;padding:0}
+.doc-list li{margin-bottom:6px;text-align:justify}
+.pasal{text-align:center;font-size:15px;margin:16px 0 6px;text-decoration:underline;text-transform:none}
+.stamp-note{font-size:12px;color:#555;font-style:italic}
+.sign .sign-name{margin-top:64px;font-weight:700}
+.ttd-cell{min-width:150px;height:44px}
 /* BKP format asli (recon/FORMAT-BKP-ASLI.md): Arial, tanpa kop */
 .bkp{font-family:Arial,Helvetica,sans-serif;font-size:12.5px;color:#000}
 .bkp-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
@@ -866,17 +881,9 @@ function renderTransaksi(){
 function showKuitansi(idx){
   const t = TX[idx];
   if(t.flow!=="OUT" || isTransfer(t)) return; /* kuitansi = dokumen pengeluaran */
-  const html = `<div class="report-paper"><div class="kwit">
-    <div style="text-align:center"><b style="font-size:16px">KUITANSI</b><br><span class="note">${esc(PROFILE.school_name)} · Dana ${esc(PROFILE.fund_source)} · Tahun Anggaran ${PROFILE.fiscal_year}</span></div>
-    <table style="margin-top:14px"><tr><td style="border:0;width:180px">Telah terima dari</td><td style="border:0">: Bendahara BOSP ${esc(PROFILE.school_name)}</td></tr>
-    <tr><td style="border:0">Sejumlah uang sebesar</td><td style="border:0" class="amt">: ${rp(t.amount)}</td></tr>
-    <tr><td style="border:0">Terbilang</td><td style="border:0"><i># ${terbilangCap(t.amount)} Rupiah #</i></td></tr>
-    <tr><td style="border:0">Untuk pembayaran</td><td style="border:0">: ${esc(t.desc)} (${esc(t.voucher)}, ${tglID(t.date)})</td></tr></table>
-    <div class="sign"><div></div><div><div>${esc(PROFILE.sign_city)}, ${tglID(t.date)}</div><div>Yang menerima,</div>
-    <div class="nm">${esc(t.recipient)}</div><div>&nbsp;</div></div></div>
-    </div>
+  document.getElementById("kuitansi-slot").innerHTML =
+    `<div class="report-paper">${kuitansiHTML(t)}
     <p class="no-print" style="margin-top:12px"><button class="btn" onclick="window.print()">Cetak Kuitansi</button></p></div>`;
-  document.getElementById("kuitansi-slot").innerHTML = html;
   document.getElementById("kuitansi-slot").scrollIntoView({behavior:"smooth"});
 }
 /* BKP format asli (recon/FORMAT-BKP-ASLI.md): tanpa kop, kepala
@@ -1049,7 +1056,7 @@ function renderLaporan(){
   <div class="panel no-print">${selector}
     <span style="margin-left:18px"><label>Tanggal Pengesahan: </label><input type="date" id="sign-date" value="${curSignISO}"></span>
     <div class="pill-grid">${g.buttons.map(b=>`<button class="pill" onclick="openReport('${b[0]}')"><span class="ic">▤</span>${b[1]}</button>`).join("")}</div>
-    <p class="note">Tombol laporan pembukuan (BKU, Buku Pembantu, K7/K7A/K7B/K7C, SPTJM, Rekap, BA Rekonsiliasi) dihitung langsung dari data aktif (data contoh atau file import Anda). Dokumen per-transaksi dan format pernyataan generik (SPB/SP2T/SP2B/K8/Form 1C/surat lampiran) menampilkan pratinjau dari data periode yang sama; format resminya masih menunggu contoh asli untuk disamakan persis (BKP sudah mengikuti format asli).</p>
+    <p class="note">Tombol laporan pembukuan (BKU, Buku Pembantu, K7/K7A/K7B/K7C, SPTJM, Rekap, BA Rekonsiliasi) dihitung langsung dari data aktif (data contoh atau file import Anda). Dokumen per-transaksi (Surat Pesanan s.d. Daftar Honor) mengikuti struktur standar SPJ sekolah dan BKP mengikuti format asli; format pernyataan SPB/SP2T/SP2B/K8/Form 1C masih pratinjau generik menunggu contoh resmi.</p>
   </div>
   <div id="report-slot"></div>`;
   document.querySelectorAll("[data-group]").forEach(b=> b.addEventListener("click", ()=>{
@@ -1243,13 +1250,42 @@ function buildReport(kind){
     <tr class="total"><td>Jumlah Setahun</td><td class="num">${fmt(sumFlowReal(TX,"IN"))}</td><td class="num">${fmt(sumFlowReal(TX,"OUT"))}</td><td class="num">${fmt(closingBalance(periodMonths("ANNUAL",0)))}</td></tr></table>
     <p class="note">Format matriks generik — menunggu contoh format resmi K8 untuk disamakan persis.</p>` + signBlock(curSignDate, true);
   }
-  if(kind==="dokumen_perencanaan") return k7Table(months, "Dokumen Perencanaan — Rekap Transaksi per Kode Rekening");
+  if(kind==="dokumen_perencanaan"){
+    const agg = {};
+    list.filter(t=>t.flow==="OUT" && !isTransfer(t)).forEach(t=>{
+      const k = t.code+"|"+t.desc;
+      agg[k] = agg[k] || {code:t.code, desc:t.desc, volume:0, jumlah:0, t1:0, t2:0};
+      agg[k].volume++; agg[k].jumlah += t.amount;
+      if(t.month<=6) agg[k].t1 += t.amount; else agg[k].t2 += t.amount;
+    });
+    const rowsArr = Object.keys(agg).sort().map(k=>agg[k]);
+    const rows = rowsArr.map(r=>`<tr><td>${esc(r.code)}</td><td>-</td><td>${esc(r.desc)}</td><td class="num">${r.volume}</td><td>paket/kegiatan</td><td class="num">${fmt(r.jumlah/r.volume)}</td><td class="num">${fmt(r.jumlah)}</td><td class="num">${fmt(r.t1)}</td><td class="num">${fmt(r.t2)}</td></tr>`).join("");
+    const totOut = rowsArr.reduce((a,r)=>a+r.jumlah,0);
+    return kop()+`<div class="formal"><h3>DOKUMEN PERENCANAAN (RKAS)</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <table class="doc-meta">
+    <tr><td>Nama Satuan Pendidikan</td><td>: ${esc(PROFILE.school_name)}</td></tr>
+    <tr><td>Desa/Kelurahan · Kecamatan</td><td>: ${esc(PROFILE.address)} · ${esc(PROFILE.district)}</td></tr>
+    <tr><td>Kabupaten/Kota · Provinsi</td><td>: ${esc(PROFILE.regency)} · ${esc(PROFILE.province)}</td></tr>
+    <tr><td>NPSN</td><td>: ${esc(PROFILE.npsn)}</td></tr>
+    <tr><td>Sumber Dana</td><td>: Dana ${esc(PROFILE.fund_source)}</td></tr>
+    <tr><td>Tahun Anggaran · Periode</td><td>: ${PROFILE.fiscal_year} · ${periodLabel(curPeriod.type,curPeriod.value)}</td></tr></table>
+    <table class="doc-tbl"><tr><th>Kode Rekening</th><th>Program/Kegiatan SNP</th><th>Uraian</th><th class="num">Volume</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Jumlah (Rp)</th><th class="num">Tahap I (Rp)</th><th class="num">Tahap II (Rp)</th></tr>${rows}
+    <tr class="total"><td colspan="6">JUMLAH BELANJA</td><td class="num">${fmt(totOut)}</td><td class="num">${fmt(rowsArr.reduce((a,r)=>a+r.t1,0))}</td><td class="num">${fmt(rowsArr.reduce((a,r)=>a+r.t2,0))}</td></tr></table>
+    <p>Terbilang: <i># ${terbilangCap(totOut)} Rupiah #</i> · Total penerimaan periode ini: ${rp(tIn)}.</p>
+    <p class="doc-note">Kolom mengikuti format RKAS (Persesjen Kemendikbudristek 13/2022 format B.1). Aplikasi tidak menyimpan pagu RKAS resmi dari ARKAS, sehingga baris di atas diturunkan dari transaksi belanja yang tercatat pada periode ini (volume = jumlah transaksi sejenis); samakan dengan dokumen RKAS/ARKAS sekolah sebelum pengesahan. Program/Kegiatan SNP diisi dari RKAS sekolah.</p>
+    <div class="sign"><div><div>Mengetahui,</div><div>Komite Sekolah,</div><div class="stamp-note">(tanda tangan)</div><div class="sign-name">………………………………</div><div>Ketua Komite Sekolah</div></div>
+    <div><div>Menyetujui,</div><div>Kepala Sekolah &amp; Bendahara BOSP,</div><div class="stamp-note">(tanda tangan di bawah)</div><div class="sign-name">&nbsp;</div><div>&nbsp;</div></div></div></div>` + signBlock(curSignDate, true);
+  }
   if(kind==="daftar_honor"){
     const honor = list.filter(t=>t.flow==="OUT" && t.desc.toLowerCase().includes("honor") && !isTax(t) && !isTransfer(t)); /* setoran PPh atas honorarium bukan penerimaan honor */
-    const rows = honor.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.recipient)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amount)}</td><td></td></tr>`).join("");
-    return kop()+`<h3>Daftar Penerimaan Honor</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-    <table><tr><th>No</th><th>Tanggal</th><th>Penerima</th><th>Uraian</th><th class="num">Jumlah</th><th>Tanda Tangan</th></tr>${rows}
-    <tr class="total"><td colspan="4">Jumlah</td><td class="num">${fmt(sumFlow(honor,"OUT"))}</td><td></td></tr></table>` + signBlock(curSignDate, true);
+    const total = sumFlow(honor,"OUT");
+    const rows = honor.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.recipient)}</td><td>${esc(t.desc)}<br><small>Kode Rekening: ${esc(t.code)}</small></td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td class="num">${fmt(t.amount)}</td><td class="ttd-cell">${i+1}. ……………………</td></tr>`).join("");
+    return kop()+`<div class="formal"><h3>DAFTAR PENERIMAAN HONORARIUM</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    <p class="doc-note">Sekolah: ${esc(PROFILE.school_name)} · Periode: ${periodLabel(curPeriod.type,curPeriod.value)} · Sumber Dana: ${esc(PROFILE.fund_source)}. Dasar pembayaran: SK Kepala Sekolah tentang penetapan penerima honorarium dan pembagian tugas (dilampirkan), tercantum dalam RKAS. Setoran PPh atas honorarium dicatat terpisah pada Buku Pembantu Pajak dan tidak termasuk daftar ini.</p>
+    <table class="doc-tbl"><tr><th>No</th><th>Nama Penerima</th><th>Jabatan / Tugas (Uraian)</th><th>Tanggal Bayar</th><th>No. Bukti</th><th class="num">Jumlah Diterima (Rp)</th><th>Tanda Tangan Penerima</th></tr>${rows}
+    <tr class="total"><td colspan="5">JUMLAH</td><td class="num">${fmt(total)}</td><td></td></tr></table>
+    <p>Terbilang: <i># ${terbilangCap(total)} Rupiah #</i></p>
+    <p>Pekerjaan/tugas tersebut telah dilaksanakan dan honorarium telah diterima oleh penerima sebagaimana tanda tangan di atas (atau bukti transfer terlampir). Daftar ini dibuat untuk pertanggungjawaban Dana BOSP ${periodLabel(curPeriod.type,curPeriod.value)}.</p></div>` + signBlock(curSignDate, true);
   }
   if(kind.startsWith("per_tx")){
     const label = kind.slice(7) || PER_TX.label;
@@ -1271,34 +1307,227 @@ function buildReport(kind){
   <tr class="total"><td>Sisa Dana (Tunai ${rp(cashEnd)} · Bank ${rp(bankEnd)})</td><td class="num">${fmt(closing)}</td></tr></table>
   <p class="note">Pratinjau generik dari data periode yang sama — menunggu contoh format resmi dokumen ini untuk disamakan persis.</p>` + signBlock(curSignDate, true);
 }
-const SURAT_INTRO = {
-  "Surat Pesanan": "Dengan ini kami memesan barang/jasa sebagaimana uraian di bawah ini kepada penyedia yang tercantum, untuk keperluan kegiatan sekolah yang dibiayai Dana BOSP. Pembayaran dilakukan setelah barang diterima dan diperiksa dengan baik.",
-  "Surat Balasan": "Menanggapi pesanan dari sekolah, penyedia yang tercantum di bawah ini menyatakan sanggup menyediakan barang/jasa sesuai uraian dan nilai yang tercantum, dan akan menyerahkannya sesuai jadwal yang disepakati.",
-  "Faktur Barang": "Faktur penjualan barang/jasa dari penyedia kepada sekolah atas transaksi berikut. Barang telah diserahkan dan diterima dalam keadaan baik.",
-  "Surat Perintah Kerja (SPK)": "Kepala sekolah memerintahkan kepada pihak kedua yang tercantum di bawah ini untuk melaksanakan pekerjaan sebagaimana uraian berikut, dengan nilai pekerjaan sebagaimana tercantum, dibiayai dari Dana BOSP.",
-  "B.A. Pemeriksaan dan Penerimaan Barang": "Pada tanggal transaksi di bawah ini telah dilakukan pemeriksaan dan penerimaan barang/jasa. Berdasarkan pemeriksaan, barang dinyatakan sesuai dengan pesanan dari segi jumlah, jenis, dan kondisi, dan diterima dengan baik oleh sekolah.",
-  "Berita Acara Serah Terima": "Pada tanggal transaksi di bawah ini, pihak pertama (penyedia) telah menyerahkan dan pihak kedua (sekolah) telah menerima barang/jasa sebagaimana uraian berikut dalam keadaan baik dan lengkap.",
-  "Surat Hasil Pemeriksaan": "Berdasarkan pemeriksaan atas pengadaan barang/jasa berikut, pemeriksa menyatakan pekerjaan/pengadaan telah dilaksanakan sesuai ketentuan dan hasilnya dapat diterima untuk dibayar dari Dana BOSP."
-};
+/* ===== Dokumen lampiran SPJ per transaksi — struktur praktik standar
+   sekolah (recon/FORMAT-LAMPIRAN.md), cermin templates/surat.html app.
+   Satu baris tabel = uraian transaksi; rincian item mengikuti faktur
+   penyedia, tidak dikarang. Nomor dokumen diturunkan dari no. bukti BKU
+   agar rantai pesanan->balasan->faktur->BA->kuitansi saling merujuk. */
+const DOC_CODES = {"Surat Pesanan":"SP","Surat Balasan":"SB","Kuitansi":"KW",
+  "Faktur Barang":"FK","Surat Perintah Kerja (SPK)":"SPK",
+  "B.A. Pemeriksaan dan Penerimaan Barang":"BA-PPB",
+  "Berita Acara Serah Terima":"BAST","Surat Hasil Pemeriksaan":"SHP"};
+const HARI_ID = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const ROMAN_ID = ["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+function docCtx(t, label){
+  const [y,m,d] = t.date.split("-").map(Number);
+  const voucher = t.voucher || "-";
+  return {
+    docNo: voucher+"/"+(DOC_CODES[label]||"DOC")+"/BOSP/"+ROMAN_ID[m]+"/"+y,
+    pesananNo: voucher+"/SP/BOSP/"+ROMAN_ID[m]+"/"+y,
+    hari: HARI_ID[new Date(y,m-1,d).getDay()],
+    tanggalPanjang: d+" "+BULAN[m]+" "+y,
+    tanggalTerbilang: terbilang(d)+" "+BULAN[m]+" "+terbilang(y),
+    tahun: y, meteraiKuitansi: t.amount > 5000000
+  };
+}
+const DOTS = "………………………………";
+function kopPenyedia(t){
+  return `<div class="kop"><div class="sch">${esc(t.recipient||DOTS)}</div>
+  <div class="addr">Alamat: …………………………………………………… · Telp: …………………………</div></div>`;
+}
+function tabelBarang(t, hasil){
+  return `<table class="doc-tbl"><tr><th>No</th><th>Uraian Barang / Jasa</th><th class="num">Volume</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Jumlah (Rp)</th>${hasil?"<th>Hasil Pemeriksaan</th>":""}</tr>
+  <tr><td>1</td><td>${esc(t.desc)}<br><small>Kode Rekening: ${esc(t.code||"-")}</small></td><td class="num">1</td><td>paket</td><td class="num">${fmt(t.amount)}</td><td class="num">${fmt(t.amount)}</td>${hasil?"<td>Sesuai pesanan, jumlah cukup, kondisi baik</td>":""}</tr>
+  <tr class="total"><td colspan="5">JUMLAH</td><td class="num">${fmt(t.amount)}</td>${hasil?"<td></td>":""}</tr></table>
+  <p class="doc-note">Rincian item barang/jasa mengikuti faktur/nota penyedia yang dilampirkan; satu baris di atas adalah uraian transaksi sebagaimana tercatat pada Buku Kas Umum (No. Bukti ${esc(t.voucher||"-")}).</p>`;
+}
+const terbilangLine = t => `<p>Terbilang: <i># ${terbilangCap(t.amount)} Rupiah #</i></p>`;
+function signKepsek(ctx, label){
+  return `<div><div>${esc(PROFILE.sign_city||"……………………")}, ${ctx.tanggalPanjang}</div><div>${label||"Kepala Sekolah"},</div>
+  <div class="stamp-note">(tanda tangan &amp; stempel sekolah)</div>
+  <div class="sign-name">${esc(PROFILE.principal_name||DOTS)}</div><div>NIP. ${esc(PROFILE.principal_nip||DOTS)}</div></div>`;
+}
+function signPenyedia(t, ctx, label, materai){
+  return `<div><div>${esc(PROFILE.sign_city||"……………………")}, ${ctx.tanggalPanjang}</div><div>${label||"Penyedia"},</div>
+  <div class="stamp-note">${materai?"(tanda tangan di atas meterai Rp10.000 &amp; cap penyedia)":"(tanda tangan &amp; cap penyedia)"}</div>
+  <div class="sign-name">${esc(t.recipient||DOTS)}</div><div>Nama terang / jabatan: …………………………</div></div>`;
+}
+function signBendahara(label){
+  return `<div><div>&nbsp;</div><div>${label||"Bendahara BOSP"},</div>
+  <div class="stamp-note">&nbsp;</div>
+  <div class="sign-name">${esc(PROFILE.treasurer_name||DOTS)}</div><div>NIP. ${esc(PROFILE.treasurer_nip||DOTS)}</div></div>`;
+}
+function kuitansiHTML(t){
+  const ctx = docCtx(t, "Kuitansi");
+  return `<div class="formal">${kop()}
+  <h3>KUITANSI</h3><div class="meta" style="text-align:center">Nomor: ${esc(ctx.docNo)}</div>
+  <table class="doc-meta">
+  <tr><td>Sudah terima dari</td><td>: Bendahara BOSP ${esc(PROFILE.school_name)}</td></tr>
+  <tr><td>Uang sejumlah</td><td>: <b>${rp(t.amount)}</b></td></tr>
+  <tr><td>Terbilang</td><td>: <i># ${terbilangCap(t.amount)} Rupiah #</i></td></tr>
+  <tr><td>Untuk pembayaran</td><td>: ${esc(t.desc)}</td></tr>
+  <tr><td>Kode Rekening</td><td>: ${esc(t.code||"-")}</td></tr>
+  <tr><td>Sumber Dana</td><td>: Dana ${esc(PROFILE.fund_source)} Tahun Anggaran ${PROFILE.fiscal_year} (kas ${t.channel==="BANK"?"bank":"tunai"})</td></tr>
+  <tr><td>No. Bukti BKU</td><td>: ${esc(t.voucher||"-")} · Lunas dibayar tanggal ${tglID(t.date)}</td></tr></table>
+  <p class="doc-note">Barang/jasa yang dibayar dengan kuitansi ini telah diterima dalam keadaan baik dan cukup, serta telah dibukukan pada Buku Kas Umum sekolah.</p>
+  <div class="sign">
+    <div><div>Setuju dibayar,</div><div>Kepala Sekolah,</div><div class="stamp-note">(tanda tangan &amp; stempel sekolah)</div><div class="sign-name">${esc(PROFILE.principal_name||DOTS)}</div><div>NIP. ${esc(PROFILE.principal_nip||DOTS)}</div></div>
+    <div><div>Dibayar lunas oleh,</div><div>Bendahara BOSP,</div><div class="stamp-note">&nbsp;</div><div class="sign-name">${esc(PROFILE.treasurer_name||DOTS)}</div><div>NIP. ${esc(PROFILE.treasurer_nip||DOTS)}</div></div>
+    <div><div>${esc(PROFILE.sign_city||"……………………")}, ${ctx.tanggalPanjang}</div><div>Yang menerima,</div><div class="stamp-note">${ctx.meteraiKuitansi?"(tanda tangan di atas meterai Rp10.000)":"(tanda tangan &amp; cap bila penyedia)"}</div><div class="sign-name">${esc(t.recipient||DOTS)}</div><div>Nama terang / jabatan: …………………………</div></div>
+  </div></div>`;
+}
+function suratHTML(t, label){
+  const ctx = docCtx(t, label);
+  const sekolah = esc(PROFILE.school_name), penyedia = esc(t.recipient||DOTS);
+  const kota = esc(PROFILE.sign_city||"……………………");
+  const kas = t.channel==="BANK" ? "bank" : "tunai";
+  let body = "";
+  if(label==="Surat Pesanan"){
+    body = kop()+`
+    <table class="doc-meta">
+    <tr><td>Nomor</td><td>: ${esc(ctx.docNo)}</td><td class="r">${kota}, ${ctx.tanggalPanjang}</td></tr>
+    <tr><td>Sifat</td><td>: Biasa</td><td></td></tr>
+    <tr><td>Lampiran</td><td>: -</td><td></td></tr>
+    <tr><td>Perihal</td><td>: <b>Pesanan Barang/Jasa</b></td><td></td></tr></table>
+    <p>Kepada Yth.<br><b>${penyedia}</b><br>di tempat</p>
+    <p>Dengan hormat,</p>
+    <p>Berdasarkan Rencana Kegiatan dan Anggaran Sekolah (RKAS) ${sekolah} Tahun Anggaran ${ctx.tahun} yang dibiayai Dana ${esc(PROFILE.fund_source)}, dengan ini kami memesan barang/jasa kepada Saudara sebagaimana rincian berikut:</p>
+    ${tabelBarang(t)}${terbilangLine(t)}
+    <p>Ketentuan pesanan:</p>
+    <ol class="doc-list">
+    <li>Barang/jasa diserahkan di ${sekolah} paling lambat tanggal ………………………… dalam keadaan baik, lengkap, dan sesuai uraian di atas.</li>
+    <li>Penyedia wajib menyertakan faktur/nota resmi atas penyerahan barang/jasa tersebut.</li>
+    <li>Pembayaran dilakukan oleh Bendahara BOSP melalui kas ${kas} setelah barang/jasa diterima dan diperiksa dengan baik, dibuktikan dengan Berita Acara Pemeriksaan dan Penerimaan Barang serta kuitansi/Bukti Kas Pengeluaran.</li>
+    <li>Pajak yang timbul atas transaksi ini dipungut/disetor sesuai ketentuan peraturan perundang-undangan yang berlaku.</li></ol>
+    <p>Demikian surat pesanan ini kami sampaikan. Atas kerja sama yang baik kami ucapkan terima kasih.</p>
+    <div class="sign">${signBendahara("Mengetahui, Bendahara BOSP")}${signKepsek(ctx)}</div>`;
+  } else if(label==="Surat Balasan"){
+    body = kopPenyedia(t)+`
+    <table class="doc-meta">
+    <tr><td>Nomor</td><td>: ${esc(ctx.docNo)}</td><td class="r">${kota}, ${ctx.tanggalPanjang}</td></tr>
+    <tr><td>Lampiran</td><td>: -</td><td></td></tr>
+    <tr><td>Perihal</td><td>: <b>Balasan / Konfirmasi Pesanan Barang/Jasa</b></td><td></td></tr></table>
+    <p>Kepada Yth.<br>Kepala ${sekolah}<br>di tempat</p>
+    <p>Dengan hormat,</p>
+    <p>Menanggapi Surat Pesanan Nomor ${esc(ctx.pesananNo)} tanggal ${ctx.tanggalPanjang}, dengan ini kami menyatakan <b>sanggup menyediakan</b> barang/jasa sebagaimana rincian berikut:</p>
+    ${tabelBarang(t)}${terbilangLine(t)}
+    <p>Kami akan menyerahkan barang/jasa tersebut di ${sekolah} paling lambat tanggal ………………………… dalam keadaan baik dan lengkap, disertai faktur/nota resmi. Pembayaran kami terima setelah barang/jasa diperiksa dan diterima dengan baik oleh pihak sekolah, sesuai ketentuan yang berlaku termasuk pemungutan pajak atas transaksi ini.</p>
+    <p>Demikian surat balasan ini kami sampaikan sebagai konfirmasi atas pesanan dimaksud. Atas kepercayaan yang diberikan kami ucapkan terima kasih.</p>
+    <div class="sign"><div></div>${signPenyedia(t, ctx, "Hormat kami, Penyedia")}</div>`;
+  } else if(label==="Faktur Barang"){
+    body = kopPenyedia(t)+`
+    <h3>FAKTUR BARANG</h3>
+    <table class="doc-meta">
+    <tr><td>Nomor Faktur</td><td>: ${esc(ctx.docNo)}</td><td class="r">${kota}, ${ctx.tanggalPanjang}</td></tr>
+    <tr><td>Kepada</td><td>: ${sekolah}, ${esc(PROFILE.address)}</td><td></td></tr>
+    <tr><td>Dasar Pesanan</td><td>: Surat Pesanan Nomor ${esc(ctx.pesananNo)}</td><td></td></tr></table>
+    ${tabelBarang(t)}
+    <table class="doc-meta">
+    <tr><td>Jumlah</td><td class="r">${rp(t.amount)}</td></tr>
+    <tr><td>Pajak (bila dipungut sesuai ketentuan)</td><td class="r">Rp …………………………</td></tr>
+    <tr><td><b>Total Harga</b></td><td class="r"><b>${rp(t.amount)}</b></td></tr></table>
+    ${terbilangLine(t)}
+    <p>Barang/jasa tersebut telah diserahkan kepada sekolah. Pembayaran dilakukan melalui kas ${kas} Dana ${esc(PROFILE.fund_source)} Tahun Anggaran ${ctx.tahun} (No. Bukti BKU ${esc(t.voucher||"-")}).</p>
+    <div class="sign">
+    <div><div>Barang telah diterima dengan baik,</div><div>${sekolah}</div><div class="stamp-note">(tanda tangan &amp; stempel sekolah)</div><div class="sign-name">${esc(PROFILE.treasurer_name||DOTS)}</div><div>Bendahara BOSP · NIP. ${esc(PROFILE.treasurer_nip||DOTS)}</div></div>
+    ${signPenyedia(t, ctx, "Hormat kami, Penyedia")}</div>`;
+  } else if(label==="Surat Perintah Kerja (SPK)"){
+    body = kop()+`
+    <h3>SURAT PERINTAH KERJA (SPK)</h3>
+    <div class="meta" style="text-align:center">Nomor: ${esc(ctx.docNo)}</div>
+    <p>Pada hari ini ${ctx.hari} tanggal ${ctx.tanggalTerbilang} (${tglID(t.date)}), kami yang bertanda tangan di bawah ini:</p>
+    <table class="doc-meta">
+    <tr><td>1. Nama</td><td>: ${esc(PROFILE.principal_name||DOTS)}</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;Jabatan</td><td>: Kepala ${sekolah}</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;NIP</td><td>: ${esc(PROFILE.principal_nip||DOTS)}</td></tr>
+    <tr><td colspan="2">&nbsp;&nbsp;&nbsp;selanjutnya disebut <b>PIHAK PERTAMA</b>;</td></tr>
+    <tr><td>2. Nama</td><td>: ${penyedia}</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;Jabatan</td><td>: Penyedia barang/jasa</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;Alamat</td><td>: ……………………………………………………</td></tr>
+    <tr><td colspan="2">&nbsp;&nbsp;&nbsp;selanjutnya disebut <b>PIHAK KEDUA</b>.</td></tr></table>
+    <p>PIHAK PERTAMA memberikan perintah kerja kepada PIHAK KEDUA dan PIHAK KEDUA menerima perintah kerja tersebut dengan ketentuan sebagai berikut:</p>
+    <h3 class="pasal">Pasal 1 — Lingkup Pekerjaan</h3>
+    <p>PIHAK KEDUA melaksanakan pengadaan barang/jasa untuk keperluan ${sekolah} sebagaimana rincian berikut:</p>
+    ${tabelBarang(t)}
+    <h3 class="pasal">Pasal 2 — Nilai Pekerjaan</h3>
+    <p>Nilai pekerjaan adalah sebesar <b>${rp(t.amount)}</b> (<i>${terbilangCap(t.amount)} Rupiah</i>), dibebankan pada Dana ${esc(PROFILE.fund_source)} Tahun Anggaran ${ctx.tahun}, Kode Rekening ${esc(t.code||"-")}. Nilai tersebut sudah memperhitungkan pajak yang wajib dipungut/disetor sesuai ketentuan yang berlaku.</p>
+    <h3 class="pasal">Pasal 3 — Waktu Pelaksanaan</h3>
+    <p>Pekerjaan dilaksanakan sejak SPK ini ditandatangani dan harus selesai serta diserahkan di ${sekolah} paling lambat tanggal ………………………… dalam keadaan baik dan lengkap.</p>
+    <h3 class="pasal">Pasal 4 — Cara Pembayaran</h3>
+    <p>Pembayaran dilakukan sekaligus oleh Bendahara BOSP melalui kas ${kas} setelah pekerjaan selesai 100% (seratus persen), dibuktikan dengan Berita Acara Pemeriksaan dan Penerimaan Barang, Berita Acara Serah Terima, faktur/nota penyedia, serta kuitansi/Bukti Kas Pengeluaran (No. Bukti BKU ${esc(t.voucher||"-")}).</p>
+    <h3 class="pasal">Pasal 5 — Kewajiban dan Sanksi</h3>
+    <ol class="doc-list">
+    <li>PIHAK KEDUA bertanggung jawab atas mutu, jumlah, dan kelengkapan barang/jasa sesuai Pasal 1; barang yang tidak sesuai wajib diganti tanpa tambahan biaya.</li>
+    <li>Apabila PIHAK KEDUA terlambat menyelesaikan pekerjaan karena kesalahan atau kelalaiannya, PIHAK KEDUA dikenakan denda sebesar 1/1000 (satu per seribu) dari nilai pekerjaan untuk setiap hari keterlambatan.</li>
+    <li>Keadaan memaksa (force majeure) yang dibuktikan secara sah membebaskan para pihak dari sanksi keterlambatan selama keadaan tersebut berlangsung.</li></ol>
+    <h3 class="pasal">Pasal 6 — Penutup</h3>
+    <p>Demikian Surat Perintah Kerja ini dibuat dan ditandatangani oleh kedua belah pihak untuk dilaksanakan dengan penuh tanggung jawab.</p>
+    <div class="sign">${signPenyedia(t, ctx, "PIHAK KEDUA, Penyedia", true)}${signKepsek(ctx, "PIHAK PERTAMA, Kepala Sekolah")}</div>`;
+  } else if(label==="B.A. Pemeriksaan dan Penerimaan Barang"){
+    body = kop()+`
+    <h3>BERITA ACARA PEMERIKSAAN DAN PENERIMAAN BARANG</h3>
+    <div class="meta" style="text-align:center">Nomor: ${esc(ctx.docNo)}</div>
+    <p>Pada hari ini ${ctx.hari} tanggal ${ctx.tanggalTerbilang} (${tglID(t.date)}), bertempat di ${sekolah}, kami yang bertanda tangan di bawah ini:</p>
+    <table class="doc-meta">
+    <tr><td>1. Nama</td><td>: ………………………… (Ketua Panitia/Pejabat Pemeriksa)</td></tr>
+    <tr><td>2. Nama</td><td>: ${esc(PROFILE.treasurer_name||DOTS)} (Bendahara BOSP, NIP. ${esc(PROFILE.treasurer_nip||DOTS)})</td></tr>
+    <tr><td colspan="2">selanjutnya disebut <b>Pihak Pemeriksa/Penerima</b>, berdasarkan Surat Pesanan/SPK Nomor ${esc(ctx.pesananNo)} yang dibiayai Dana ${esc(PROFILE.fund_source)} Tahun Anggaran ${ctx.tahun};</td></tr></table>
+    <p>telah melaksanakan pemeriksaan dan penerimaan barang/jasa yang diserahkan oleh <b>${penyedia}</b> dengan hasil sebagai berikut:</p>
+    ${tabelBarang(t, true)}${terbilangLine(t)}
+    <p>Pemeriksaan dilakukan dengan cara menghitung jumlah, mencocokkan uraian/spesifikasi dengan pesanan, dan memeriksa kondisi barang. Berdasarkan pemeriksaan tersebut, barang/jasa dinyatakan <b>sesuai pesanan, jumlah cukup, dan kondisi baik</b>, sehingga <b>diterima seluruhnya</b> oleh sekolah untuk dipergunakan sebagaimana mestinya dan dicatat dalam pembukuan (No. Bukti BKU ${esc(t.voucher||"-")}).</p>
+    <p>Demikian Berita Acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
+    <div class="sign">${signPenyedia(t, ctx, "Yang Menyerahkan, Penyedia")}
+    <div><div>${kota}, ${ctx.tanggalPanjang}</div><div>Pihak Pemeriksa/Penerima,</div><div class="stamp-note">(tanda tangan)</div><div class="sign-name">${DOTS}</div><div>Ketua Panitia/Pejabat Pemeriksa</div></div></div>
+    <div class="sign"><div></div>${signKepsek(ctx, "Mengetahui, Kepala Sekolah")}</div>`;
+  } else if(label==="Berita Acara Serah Terima"){
+    body = kop()+`
+    <h3>BERITA ACARA SERAH TERIMA BARANG/JASA</h3>
+    <div class="meta" style="text-align:center">Nomor: ${esc(ctx.docNo)}</div>
+    <p>Pada hari ini ${ctx.hari} tanggal ${ctx.tanggalTerbilang} (${tglID(t.date)}), bertempat di ${sekolah}, kami yang bertanda tangan di bawah ini:</p>
+    <table class="doc-meta">
+    <tr><td>1. Nama</td><td>: ${penyedia}</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;Jabatan</td><td>: Penyedia barang/jasa</td></tr>
+    <tr><td colspan="2">&nbsp;&nbsp;&nbsp;selanjutnya disebut <b>PIHAK PERTAMA</b> (yang menyerahkan);</td></tr>
+    <tr><td>2. Nama</td><td>: ${esc(PROFILE.principal_name||DOTS)}</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;Jabatan</td><td>: Kepala ${sekolah} (NIP. ${esc(PROFILE.principal_nip||DOTS)})</td></tr>
+    <tr><td colspan="2">&nbsp;&nbsp;&nbsp;selanjutnya disebut <b>PIHAK KEDUA</b> (yang menerima).</td></tr></table>
+    <p>Berdasarkan Surat Pesanan/SPK Nomor ${esc(ctx.pesananNo)} dan Berita Acara Pemeriksaan dan Penerimaan Barang, kedua belah pihak sepakat sebagai berikut:</p>
+    <h3 class="pasal">Pasal 1</h3>
+    <p>PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA barang/jasa sebagaimana rincian berikut:</p>
+    ${tabelBarang(t)}${terbilangLine(t)}
+    <h3 class="pasal">Pasal 2</h3>
+    <p>PIHAK KEDUA menerima barang/jasa tersebut dalam keadaan <b>baik, lengkap, dan sesuai pesanan</b>. Sejak Berita Acara ini ditandatangani, barang menjadi tanggung jawab PIHAK KEDUA untuk dirawat dan dipergunakan sesuai peruntukannya serta dicatat dalam inventaris/pembukuan sekolah (No. Bukti BKU ${esc(t.voucher||"-")}).</p>
+    <h3 class="pasal">Pasal 3</h3>
+    <p>Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya sebagai bukti pelaksanaan serah terima barang/jasa yang dibiayai Dana ${esc(PROFILE.fund_source)} Tahun Anggaran ${ctx.tahun}, untuk dipergunakan sebagaimana mestinya.</p>
+    <div class="sign">${signPenyedia(t, ctx, "PIHAK PERTAMA, Yang Menyerahkan")}${signKepsek(ctx, "PIHAK KEDUA, Yang Menerima")}</div>`;
+  } else if(label==="Surat Hasil Pemeriksaan"){
+    body = kop()+`
+    <h3>SURAT HASIL PEMERIKSAAN BARANG/JASA</h3>
+    <div class="meta" style="text-align:center">Nomor: ${esc(ctx.docNo)}</div>
+    <p>Pada hari ini ${ctx.hari} tanggal ${ctx.tanggalTerbilang} (${tglID(t.date)}), kami Panitia/Pejabat Pemeriksa ${sekolah} telah melaksanakan pemeriksaan atas pengadaan barang/jasa dari <b>${penyedia}</b> berdasarkan Surat Pesanan/SPK Nomor ${esc(ctx.pesananNo)}, yang dibiayai Dana ${esc(PROFILE.fund_source)} Tahun Anggaran ${ctx.tahun}.</p>
+    ${tabelBarang(t, true)}${terbilangLine(t)}
+    <p>Aspek yang diperiksa:</p>
+    <table class="doc-tbl"><tr><th>No</th><th>Aspek Pemeriksaan</th><th>Hasil</th></tr>
+    <tr><td>1</td><td>Kesesuaian uraian/spesifikasi dengan pesanan</td><td>Sesuai</td></tr>
+    <tr><td>2</td><td>Kecukupan jumlah/volume yang diserahkan</td><td>Cukup</td></tr>
+    <tr><td>3</td><td>Kondisi dan kelengkapan barang/jasa</td><td>Baik dan lengkap</td></tr>
+    <tr><td>4</td><td>Kelengkapan dokumen (faktur/nota, surat pesanan/SPK)</td><td>Lengkap</td></tr>
+    <tr><td>5</td><td>Kesesuaian nilai dengan transaksi BKU No. ${esc(t.voucher||"-")}</td><td>Sesuai (${rp(t.amount)})</td></tr></table>
+    <p><b>Kesimpulan: SESUAI.</b> Pengadaan barang/jasa tersebut telah dilaksanakan sesuai ketentuan dan hasilnya <b>dapat diterima serta layak dibayar</b> dari Dana ${esc(PROFILE.fund_source)}. Hasil pemeriksaan ini dilaporkan kepada Kepala Sekolah untuk dilakukan serah terima dan pembayaran.</p>
+    <p>Demikian Surat Hasil Pemeriksaan ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
+    <div class="sign">
+    <div><div>${kota}, ${ctx.tanggalPanjang}</div><div>Panitia/Pejabat Pemeriksa,</div><div class="stamp-note">(tanda tangan)</div><div class="sign-name">${DOTS}</div><div>Ketua Panitia/Pejabat Pemeriksa</div></div>
+    ${signKepsek(ctx, "Mengetahui, Kepala Sekolah")}</div>`;
+  }
+  return `<div class="formal">${body}</div>`;
+}
 function showSurat(idx, label){
   const t = TX[idx];
   if(!t || t.flow!=="OUT" || isTransfer(t)) return;
   const slot = document.getElementById("report-slot");
   if(label==="Kuitansi"){ show("transaksi"); showKuitansi(idx); return; }
   if(label.startsWith("Bukti Kas Pengeluaran")){ show("transaksi"); showBKP(idx); return; }
-  slot.innerHTML = `<div class="report-paper">${kop()}
-    <h3>${esc(label.toUpperCase())}</h3><p>${esc(SURAT_INTRO[label]||"")}</p>
-    <table class="meta">
-    <tr><td style="width:210px">No. Bukti / BKP</td><td>: ${esc(t.voucher||"-")}</td></tr>
-    <tr><td>Tanggal</td><td>: ${tglID(t.date)}</td></tr>
-    <tr><td>Penyedia / Penerima</td><td>: ${esc(t.recipient||"-")}</td></tr>
-    <tr><td>Kode Rekening</td><td>: ${esc(t.code||"-")}</td></tr>
-    <tr><td>Uraian Barang / Pekerjaan</td><td>: ${esc(t.desc)}</td></tr>
-    <tr><td>Nilai</td><td>: <b>${rp(t.amount)}</b></td></tr>
-    <tr><td>Sumber Kas</td><td>: ${t.channel==="BANK"?"Bank":"Tunai"} — Dana BOSP ${PROFILE.fiscal_year}</td></tr></table>
-    <div class="sign"><div><div>Penyedia / Pihak Kedua,</div><div class="nm">${esc(t.recipient||"....................")}</div></div>
-    <div><div>Bendahara BOSP,</div><div class="nm">${esc(PROFILE.treasurer_name)}</div><div>NIP. ${esc(PROFILE.treasurer_nip)}</div></div>
-    <div><div>Kepala Sekolah,</div><div class="nm">${esc(PROFILE.principal_name)}</div><div>NIP. ${esc(PROFILE.principal_nip)}</div></div></div>
+  slot.innerHTML = `<div class="report-paper">${suratHTML(t, label)}
     <p class="no-print" style="margin-top:16px"><button class="btn" onclick="window.print()">Cetak Laporan</button></p></div>`;
   slot.scrollIntoView({behavior:"smooth"});
 }
