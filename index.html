@@ -136,13 +136,13 @@ footer.app{padding:14px 20px;color:var(--mut);font-size:12.5px;border-top:1px so
 .close-tbl{box-shadow:none;width:auto}
 .close-tbl td{border:0;padding:1px 8px 1px 0;background:#fff!important}
 .sign.right-only{justify-content:flex-end}
-/* Cetak: formal hitam-putih, desain layar tidak bocor; BKP kertas F4 */
-@page{size:A4;margin:14mm}
+/* Cetak: formal hitam-putih, desain layar tidak bocor; semua kertas F4 */
+@page{size:8.5in 14in;margin:14mm}
 @page bkp-f4{size:8.5in 14in;margin:14mm 12mm}
-@page land-a4{size:A4 landscape;margin:12mm}
-@page port-a4{size:A4 portrait;margin:14mm}
-.pg-land{page:land-a4}
-.pg-port{page:port-a4}
+@page land-f4{size:14in 8.5in;margin:12mm}
+@page port-f4{size:8.5in 14in;margin:14mm}
+.pg-land{page:land-f4}
+.pg-port{page:port-f4}
 .bkp{page:bkp-f4}
 @media print{
   body{background:#fff;color:#000}
@@ -158,6 +158,107 @@ footer.app{padding:14px 20px;color:var(--mut);font-size:12.5px;border-top:1px so
   .pill,.btn,.group-tabs button{background:#fff;color:#000;border:1px solid #000;box-shadow:none}
   .bkp-sign,.bkp-foot,.sign{page-break-inside:avoid}
 }
+
+/* --- perbaikan layout cetak/preview (audit visual 11 Des) --- */
+html,body{max-width:100%;overflow-x:hidden}
+.report-paper{overflow-x:auto;max-width:100%}
+.report-paper table:not(.meta):not(.ident):not(.close-tbl):not(.doc-meta){table-layout:fixed;width:100%}
+.report-paper th,.report-paper td{overflow-wrap:break-word}
+.k7-tbl th{white-space:normal}
+.ledger-tbl th:nth-child(1){width:9%}.ledger-tbl th:nth-child(2){width:11%}
+.ledger-tbl th:nth-child(3){width:12%}.ledger-tbl th:nth-child(4){width:9%}
+.ledger-tbl th:nth-child(5){width:29%}.ledger-tbl th:nth-child(6){width:10%}
+.ledger-tbl th:nth-child(7){width:10%}.ledger-tbl th:nth-child(8){width:10%}
+.pajak-tbl th:nth-child(1){width:9%}.pajak-tbl th:nth-child(2){width:11%}
+.pajak-tbl th:nth-child(3){width:24%}.pajak-tbl th:nth-child(5){width:12%}
+.pajak-tbl th:nth-child(6){width:9%}
+.rincian-tbl th:nth-child(1){width:12%}.rincian-tbl th:nth-child(2){width:11%}
+.rincian-tbl th:nth-child(3){width:35%}.rincian-tbl th:nth-child(4){width:14%}
+.rincian-tbl th:nth-child(5){width:14%}.rincian-tbl th:nth-child(6){width:14%}
+.k7-tbl th:nth-child(1){width:4%}.k7-tbl th:nth-child(2){width:12%}
+.k7-tbl th:nth-child(n+3){width:7%}
+.doc-tbl th,.doc-tbl td{overflow-wrap:break-word}
+@media screen{
+  .ledger-tbl,.pajak-tbl{min-width:720px}
+  .k7-tbl{min-width:980px}
+  .rincian-tbl{min-width:640px}
+}
+@media(max-width:760px){
+  .report-paper table{display:table}
+  .doc-meta td:first-child{width:42%}
+  .ttd-cell{min-width:90px}
+  .sign div{width:auto;flex:1;min-width:0}
+  .ident{min-width:0;width:100%}
+}
+@page{size:8.5in 14in;margin:14mm 12mm}
+@page land-f4{size:14in 8.5in;margin:12mm 10mm}
+@page port-f4{size:8.5in 14in;margin:14mm 12mm}
+@media print{
+  #view-laporan>h2{display:none!important}
+  .view{display:none!important}
+  .view.active{display:block!important}
+  .view:has(.report-paper)>*:not(.report-paper):not(#report-slot):not(#kuitansi-slot){display:none!important}
+  #report-slot>.report-paper{display:block!important}
+  .report-paper{overflow:visible}
+  .ledger-tbl,.pajak-tbl,.k7-tbl,.rincian-tbl{min-width:0}
+  .report-paper h3{font-size:15px;break-after:avoid}
+  .rep-sub{margin-bottom:8px}
+  .ident td{font-size:12px}
+  .report-paper th,.report-paper td{font-size:11px;padding:4px 6px}
+  .ledger-tbl th,.ledger-tbl td,.pajak-tbl th,.pajak-tbl td{font-size:10.5px;padding:3.5px 5px}
+  .k7-tbl th{font-size:8.5px}
+  .k7-tbl th,.k7-tbl td{font-size:8.5px;padding:3px 4px}
+  .doc-tbl th,.doc-tbl td{font-size:10.5px;padding:4px 5px}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  .sign{margin-top:16px;break-inside:avoid}
+  .close-tbl,.rep-foot{break-inside:avoid}
+  .rep-foot{margin-top:10px}
+}
+
+@media print{
+  .ident td{line-height:1.4;padding-top:0;padding-bottom:0}
+  .report-paper th,.report-paper td{line-height:1.3}
+  .ledger-tbl th,.ledger-tbl td,.pajak-tbl th,.pajak-tbl td{padding:3px 5px}
+  .k7-tbl th,.k7-tbl td{font-size:8px;padding:2.5px 3.5px}
+  .sign div{line-height:1.4}
+}
+
+@media print{
+  .ledger-tbl th,.ledger-tbl td,.pajak-tbl th,.pajak-tbl td{font-size:10px;padding:2.5px 5px}
+  .sign .nm{margin-top:44px}
+  .sign .sign-name{margin-top:44px}
+}
+
+@media print{ #kuitansi-slot,#report-slot{margin:0;padding:0} }
+
+@media print{
+  #view-laporan:not(.active){display:none!important}
+  .sign .nm{margin-top:30px}
+  .sign .sign-name{margin-top:30px}
+}
+
+@page land-f4{size:14in 8.5in;margin:10mm}
+@media print{ .sign .nm{margin-top:24px} .sign{margin-top:10px} .ident td{font-size:11.5px} }
+
+.k7-tbl th{overflow-wrap:anywhere}
+@media print{ .sign .nm{margin-top:18px} .sign{margin-top:6px} }
+
+@media print{
+  .ledger-tbl th,.ledger-tbl td{font-size:9.8px;padding:2px 5px}
+  .ident td{font-size:11px;line-height:1.3}
+}
+
+@media print{
+  .pg-land p{font-size:11px;line-height:1.35;margin:4px 0}
+  .close-tbl td{font-size:11px;line-height:1.35;padding:1px 8px 1px 0}
+  .pajak-tbl th{font-size:9.5px}
+  .pajak-tbl th:nth-child(3){width:23%}
+  .pajak-tbl th:nth-child(5){width:13%}
+}
+@media print{ .k7-tbl th{font-size:7.2px;padding:2.5px 2px} }
+.k7-tbl th{word-break:break-word;overflow:hidden}
+@media print{.doc-meta td{padding:1px 6px;font-size:11px;line-height:1.35}.doc-tbl th,.doc-tbl td{font-size:10px;padding:2.5px 5px}}
 </style>
 </head>
 <body>
@@ -921,8 +1022,8 @@ function ledgerReport(kind, months){
       + (curPeriod.type==="ANNUAL" ? fy : curPeriod.value+" "+fy);
   return `<div class="pg-land"><h3>${meta.title}</h3>${periodSubtitle()}
   ${identBlock("ledger", meta.tag)}
-  <table class="ledger-tbl"><tr><th>TANGGAL</th><th>KODE KEGIATAN</th><th>KODE REKENING</th><th>NO. BUKTI</th><th>URAIAN</th><th class="num">PENERIMAAN</th><th class="num">PENGELUARAN</th><th class="num">SALDO</th></tr>
-  <tr>${[1,2,3,4,5,6,7,8].map(n=>`<th>${n}</th>`).join("")}</tr>
+  <table class="ledger-tbl"><thead><tr><th>TANGGAL</th><th>KODE KEGIATAN</th><th>KODE REKENING</th><th>NO. BUKTI</th><th>URAIAN</th><th class="num">PENERIMAAN</th><th class="num">PENGELUARAN</th><th class="num">SALDO</th></tr>
+  <tr>${[1,2,3,4,5,6,7,8].map(n=>`<th>${n}</th>`).join("")}</tr></thead><tbody>
   ${rows}
   <tr class="total"><td colspan="5">Jumlah</td><td class="num">${rp0(grossIn)}</td><td class="num">${rp0(grossOut)}</td><td class="num">${rp0(closing)}</td></tr></table>
   ${penutup}${signLedger()}
@@ -952,8 +1053,8 @@ function pajakReport(months){
   }).join("");
   return `<div class="pg-land"><h3>BUKU PEMBANTU PAJAK</h3>${periodSubtitle()}
   ${identBlock("ledger","BKU - PAJAK")}
-  <table class="pajak-tbl"><tr><th rowspan="2">TANGGAL</th><th rowspan="2">NO. KODE</th><th rowspan="2">URAIAN</th><th colspan="5">PENERIMAAN / DEBIT</th><th rowspan="2" class="num">PENGELUARAN/KREDIT</th><th rowspan="2" class="num">SALDO</th></tr>
-  <tr>${cols.map(c=>`<th class="num">${c}</th>`).join("")}</tr>
+  <table class="pajak-tbl"><thead><tr><th rowspan="2">TANGGAL</th><th rowspan="2">NO. KODE</th><th rowspan="2">URAIAN</th><th colspan="5">PENERIMAAN / DEBIT</th><th rowspan="2" class="num">PENGELUARAN/KREDIT</th><th rowspan="2" class="num">SALDO</th></tr>
+  <tr>${cols.map(c=>`<th class="num">${c}</th>`).join("")}</tr></thead><tbody>
   ${rows}
   <tr class="total"><td colspan="3">Jumlah</td>${cols.map(c=>`<td class="num">${rp0(tot[c])}</td>`).join("")}<td class="num">${rp0(totKredit)}</td><td class="num">${rp0(bal)}</td></tr></table>
   ${signLedger("Bendahara")}</div>`;
@@ -970,10 +1071,10 @@ function rincianObjekReport(months){
     return `<tr><td>${tglStrip(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td>`+
       `<td class="num">${rp0(t.amount)}</td><td class="num">${rp0(cum)}</td><td class="num">${rp0(anggaran-cum)}</td></tr>`;
   }).join("");
-  return `<div class="pg-port"><h3>BUKU PEMBANTU RINCIAN OBJEK BELANJA</h3>
+  return `<div class="pg-land"><h3>BUKU PEMBANTU RINCIAN OBJEK BELANJA</h3>
   <div class="rep-sub">Bulan ${BULAN[m]} Tahun ${fy}</div>
   ${identBlock("rincian", null, anggaran)}
-  <table class="ledger-tbl"><tr><th>Tanggal</th><th>No BKU</th><th>Uraian</th><th class="num">Realisasi</th><th class="num">Jumlah</th><th class="num">Sisa Anggaran</th></tr>
+  <table class="ledger-tbl rincian-tbl"><thead><tr><th>Tanggal</th><th>No BKU</th><th>Uraian</th><th class="num">Realisasi</th><th class="num">Jumlah</th><th class="num">Sisa Anggaran</th></tr></thead><tbody>
   ${rows}
   <tr class="total"><td colspan="3">Jumlah</td><td class="num">${rp0(cum)}</td><td></td><td></td></tr></table>
   ${signLedger()}
@@ -1020,7 +1121,7 @@ function k7Matrix(months){
   const real = TX.filter(t=>inPeriod(t,months) && !isTransfer(t));
   return `<div class="pg-land"><h3>REKAPITULASI REALISASI PENGGUNAAN DANA BOSP</h3>${periodSubtitle()}
   ${identBlock("k7", null)}
-  <table class="k7-tbl"><tr><th>No. Urut</th><th>8 STANDAR</th>${K7_SUB.map((n,i)=>`<th class="num">${i+1}. ${n}</th>`).join("")}</tr>
+  <table class="k7-tbl"><thead><tr><th>No. Urut</th><th>8 STANDAR</th>${K7_SUB.map((n,i)=>`<th>${i+1}. ${n}</th>`).join("")}</tr></thead><tbody>
   ${rows}
   <tr class="total"><td></td><td>JUMLAH</td>${colTot.map(v=>`<td class="num">${rp0(v)}</td>`).join("")}</tr></table>
   <table class="close-tbl" style="margin-top:14px">
@@ -1466,10 +1567,10 @@ function buildReport(kind){
     const rOut = tOut;
     const rows = rowsList.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td></tr>`).join("");
     const title = kind==="lampiran_barekon" ? "Lampiran Berita Acara Rekonsiliasi" : (kind==="lampiran_sp2b" ? "Lampiran SP2B — Rincian Transaksi" : "Rincian Pengeluaran Dana BOSP");
-    return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    return `<div class="pg-land">`+kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
     <table><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th></tr>${rows}
     <tr class="total"><td colspan="5">Jumlah</td><td class="num">${fmt(rIn)}</td><td class="num">${fmt(rOut)}</td></tr></table>
-    <p>Saldo awal periode ${rp(opening)} · Saldo akhir periode ${rp(closing)} (Tunai ${rp(cashEnd)} · Bank ${rp(bankEnd)}).</p>` + signBlock(curSignDate, true);
+    <p>Saldo awal periode ${rp(opening)} · Saldo akhir periode ${rp(closing)} (Tunai ${rp(cashEnd)} · Bank ${rp(bankEnd)}).</p>` + signBlock(curSignDate, true) + `</div>`;
   }
   if(kind==="rekap_pengeluaran"){
     const out = real.filter(t=>t.flow==="OUT");
@@ -1483,9 +1584,9 @@ function buildReport(kind){
   if(kind==="rekap_bmd"){
     const modal = list.filter(t=>isModal(t) && !isTransfer(t));
     const rows = modal.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td class="num">${fmt(t.amount)}</td></tr>`).join("");
-    return kop()+`<h3>Rekap Pembelian Barang Milik Daerah</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    return `<div class="pg-land">`+kop()+`<h3>Rekap Pembelian Barang Milik Daerah</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
     <table><tr><th>No</th><th>Tanggal</th><th>Nama Barang / Uraian</th><th>Penyedia</th><th class="num">Nilai</th></tr>${rows}
-    <tr class="total"><td colspan="4">Jumlah Belanja Modal</td><td class="num">${fmt(sumFlow(modal,"OUT"))}</td></tr></table>` + signBlock(curSignDate, true);
+    <tr class="total"><td colspan="4">Jumlah Belanja Modal</td><td class="num">${fmt(sumFlow(modal,"OUT"))}</td></tr></table>` + signBlock(curSignDate, true) + `</div>`;
   }
   if(kind==="k8"){
     let rows = "";
@@ -1509,7 +1610,7 @@ function buildReport(kind){
     const rowsArr = Object.keys(agg).sort().map(k=>agg[k]);
     const rows = rowsArr.map(r=>`<tr><td>${esc(r.code)}</td><td>-</td><td>${esc(r.desc)}</td><td class="num">${r.volume}</td><td>paket/kegiatan</td><td class="num">${fmt(r.jumlah/r.volume)}</td><td class="num">${fmt(r.jumlah)}</td><td class="num">${fmt(r.t1)}</td><td class="num">${fmt(r.t2)}</td></tr>`).join("");
     const totOut = rowsArr.reduce((a,r)=>a+r.jumlah,0);
-    return kop()+`<div class="formal"><h3>DOKUMEN PERENCANAAN (RKAS)</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    return `<div class="pg-land">`+kop()+`<div class="formal"><h3>DOKUMEN PERENCANAAN (RKAS)</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
     <table class="doc-meta">
     <tr><td>Nama Satuan Pendidikan</td><td>: ${esc(PROFILE.school_name)}</td></tr>
     <tr><td>Desa/Kelurahan · Kecamatan</td><td>: ${esc(PROFILE.address)} · ${esc(PROFILE.district)}</td></tr>
@@ -1522,18 +1623,18 @@ function buildReport(kind){
     <p>Terbilang: <i># ${terbilangCap(totOut)} Rupiah #</i> · Total penerimaan periode ini: ${rp(tIn)}.</p>
     <p class="doc-note">Kolom mengikuti format RKAS (Persesjen Kemendikbudristek 13/2022 format B.1). Aplikasi tidak menyimpan pagu RKAS resmi dari ARKAS, sehingga baris di atas diturunkan dari transaksi belanja yang tercatat pada periode ini (volume = jumlah transaksi sejenis); samakan dengan dokumen RKAS/ARKAS sekolah sebelum pengesahan. Program/Kegiatan SNP diisi dari RKAS sekolah.</p>
     <div class="sign"><div><div>Mengetahui,</div><div>Komite Sekolah,</div><div class="stamp-note">(tanda tangan)</div><div class="sign-name">………………………………</div><div>Ketua Komite Sekolah</div></div>
-    <div><div>Menyetujui,</div><div>Kepala Sekolah &amp; Bendahara BOSP,</div><div class="stamp-note">(tanda tangan di bawah)</div><div class="sign-name">&nbsp;</div><div>&nbsp;</div></div></div></div>` + signBlock(curSignDate, true);
+    <div><div>Menyetujui,</div><div>Kepala Sekolah &amp; Bendahara BOSP,</div><div class="stamp-note">(tanda tangan di bawah)</div><div class="sign-name">&nbsp;</div><div>&nbsp;</div></div></div></div>` + signBlock(curSignDate, true) + `</div>`;
   }
   if(kind==="daftar_honor"){
     const honor = list.filter(t=>t.flow==="OUT" && t.desc.toLowerCase().includes("honor") && !isTax(t) && !isTransfer(t)); /* setoran PPh atas honorarium bukan penerimaan honor */
     const total = sumFlow(honor,"OUT");
     const rows = honor.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.recipient)}</td><td>${esc(t.desc)}<br><small>Kode Rekening: ${esc(t.code)}</small></td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td class="num">${fmt(t.amount)}</td><td class="ttd-cell">${i+1}. ……………………</td></tr>`).join("");
-    return kop()+`<div class="formal"><h3>DAFTAR PENERIMAAN HONORARIUM</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    return `<div class="pg-land">`+kop()+`<div class="formal"><h3>DAFTAR PENERIMAAN HONORARIUM</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
     <p class="doc-note">Sekolah: ${esc(PROFILE.school_name)} · Periode: ${periodLabel(curPeriod.type,curPeriod.value)} · Sumber Dana: ${esc(PROFILE.fund_source)}. Dasar pembayaran: SK Kepala Sekolah tentang penetapan penerima honorarium dan pembagian tugas (dilampirkan), tercantum dalam RKAS. Setoran PPh atas honorarium dicatat terpisah pada Buku Pembantu Pajak dan tidak termasuk daftar ini.</p>
     <table class="doc-tbl"><tr><th>No</th><th>Nama Penerima</th><th>Jabatan / Tugas (Uraian)</th><th>Tanggal Bayar</th><th>No. Bukti</th><th class="num">Jumlah Diterima (Rp)</th><th>Tanda Tangan Penerima</th></tr>${rows}
     <tr class="total"><td colspan="5">JUMLAH</td><td class="num">${fmt(total)}</td><td></td></tr></table>
     <p>Terbilang: <i># ${terbilangCap(total)} Rupiah #</i></p>
-    <p>Pekerjaan/tugas tersebut telah dilaksanakan dan honorarium telah diterima oleh penerima sebagaimana tanda tangan di atas (atau bukti transfer terlampir). Daftar ini dibuat untuk pertanggungjawaban Dana BOSP ${periodLabel(curPeriod.type,curPeriod.value)}.</p></div>` + signBlock(curSignDate, true);
+    <p>Pekerjaan/tugas tersebut telah dilaksanakan dan honorarium telah diterima oleh penerima sebagaimana tanda tangan di atas (atau bukti transfer terlampir). Daftar ini dibuat untuk pertanggungjawaban Dana BOSP ${periodLabel(curPeriod.type,curPeriod.value)}.</p></div>` + signBlock(curSignDate, true) + `</div>`;
   }
   if(kind.startsWith("per_tx")){
     const label = kind.slice(7) || PER_TX.label;
