@@ -161,7 +161,9 @@ const SEED_PROFILE = {
   regency: "Kab. Bogor", province: "Jawa Barat", fund_source: "BOSP Reguler",
   principal_name: "Dra. Ratna Wulandari, M.Pd.", principal_nip: "19680512 199303 2 003",
   treasurer_name: "Budi Santoso, S.Pd.", treasurer_nip: "19820723 201001 1 005",
-  sign_city: "Bogor", initial_bank_balance: 2500000, initial_cash_balance: 750000
+  sign_city: "Bogor", initial_bank_balance: 2500000, initial_cash_balance: 750000,
+  bank_name: "", bank_account_no: "", bank_account_name: "",
+  school_code: "", dpa_no: "", dpa_date: ""
 };
 let PROFILE = Object.assign({}, SEED_PROFILE);
 /* [tanggal, no bukti, kode rekening, uraian, penerima, channel, flow, nominal] */
@@ -659,13 +661,13 @@ function resetToSeed(){
 
 /* ================= HELPERS ================= */
 const BULAN = ["","Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-const fmt = n => (n<0?"-":"") + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const fmt = n => (n<0?"-":"") + Math.abs(n).toFixed(2).replace(".",",").replace(/\B(?=(\d{3})+(?!\d))/g,".");
 const rp = n => "Rp" + fmt(n);
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const tglID = iso => { const [y,m,d] = iso.split("-"); return (+d)+" "+BULAN[+m]+" "+y; };
 function isTax(t){ const c=t.code.toLowerCase(), d=t.desc.toLowerCase();
   return t.flow==="OUT" && (c.startsWith("pajak") || d.includes("pph") || d.includes("ppn") || d.includes("pajak")); }
-const MODAL_KW = ["laptop","printer","mebel","komputer","aset","kendaraan","mesin","proyektor","ac ","air conditioner"];
+const MODAL_KW = ["laptop","komputer","printer","proyektor","mebel","meja","kursi","lemari","aset","modal","ac ","air conditioner","mesin","kendaraan"];
 function isModal(t){ const d=t.desc.toLowerCase();
   return t.flow==="OUT" && (t.code.startsWith("5.2.3") || MODAL_KW.some(k=>d.includes(k))); }
 /* Mutasi bank<->tunai: satu kaki pasangan terhubung, kode diawali "mutasi"
@@ -711,11 +713,13 @@ function periodLabel(type, value){
 }
 function signDateDefault(type, value){
   const ms = periodMonths(type,value); const last = ms[ms.length-1];
-  const lastDay = [31,28,31,30,31,30,31,31,30,31,30,31][last-1];
+  const lastDay = new Date(PROFILE.fiscal_year, last, 0).getDate();
   return lastDay+" "+BULAN[last]+" "+PROFILE.fiscal_year;
 }
-const inPeriod = (t, months) => months.includes(t.month);
-const beforePeriod = (t, months) => t.month < months[0];
+const txYear = t => +String(t.date).slice(0,4);
+const inPeriod = (t, months) => txYear(t)===PROFILE.fiscal_year && months.includes(t.month);
+const beforePeriod = (t, months) => txYear(t)<PROFILE.fiscal_year ||
+  (txYear(t)===PROFILE.fiscal_year && t.month < months[0]);
 function openingBalance(months, channel){
   let bal = channel ? (channel==="BANK"?PROFILE.initial_bank_balance:PROFILE.initial_cash_balance)
                      : (PROFILE.initial_bank_balance+PROFILE.initial_cash_balance);
@@ -737,10 +741,10 @@ function kop(){
   <div class="addr">${esc(PROFILE.address)}, Kecamatan ${esc(PROFILE.district)}, ${esc(PROFILE.regency)}, Provinsi ${esc(PROFILE.province)}</div>
   <div class="addr">NPSN ${esc(PROFILE.npsn)} · Sumber Dana: ${esc(PROFILE.fund_source)} · Tahun Anggaran ${PROFILE.fiscal_year}</div></div>`;
 }
-function signBlock(dateStr, both){
-  const ks = `<div><div>${esc(PROFILE.sign_city)}, ${esc(dateStr)}</div><div>${both?"Mengetahui,<br>Kepala Sekolah":"Kepala Sekolah"}</div>
+function signBlock(dateStr, both, mengetahui){
+  const ks = `<div><div>${esc(PROFILE.sign_city)}, ${esc(dateStr)}</div><div>${mengetahui?"Mengetahui,<br>Kepala Sekolah":"Kepala Sekolah"}</div>
     <div class="nm">${esc(PROFILE.principal_name)}</div><div>NIP. ${esc(PROFILE.principal_nip)}</div></div>`;
-  const bd = both ? `<div><div>&nbsp;</div><div>Bendahara BOS</div>
+  const bd = both ? `<div><div>&nbsp;</div><div>${mengetahui?"Bendahara BOS":"Bendahara BOSP"}</div>
     <div class="nm">${esc(PROFILE.treasurer_name)}</div><div>NIP. ${esc(PROFILE.treasurer_nip)}</div></div>` : "";
   return `<div class="sign">${ks}${bd}</div>`;
 }
@@ -781,7 +785,7 @@ function renderDashboard(){
   for(let m=1;m<=12;m++){
     const list = TX.filter(t=>t.month===m); if(!list.length) continue;
     rows += `<tr><td>${BULAN[m]}</td><td class="num">${fmt(sumFlowReal(list,"IN"))}</td><td class="num">${fmt(sumFlowReal(list,"OUT"))}</td>
-      <td class="num">${fmt(closingBalance([m]))}</td><td class="num">${list.length}</td></tr>`;
+      <td class="num">${fmt(closingBalance([m]))}</td><td class="num">${list.filter(t=>!isTransfer(t)).length}</td></tr>`;
   }
   const mlist = [...new Set(TX.map(t=>t.month))].sort((a,b)=>a-b);
   document.getElementById("view-dashboard").innerHTML = `
@@ -791,7 +795,7 @@ function renderDashboard(){
     <div class="card"><div class="lbl">Total Penerimaan</div><div class="val">${rp(tIn)}</div><div class="sub">${TX.filter(t=>t.flow==="IN" && !isTransfer(t)).length} transaksi masuk</div></div>
     <div class="card"><div class="lbl">Total Pengeluaran</div><div class="val">${rp(tOut)}</div><div class="sub">${TX.filter(t=>t.flow==="OUT" && !isTransfer(t)).length} transaksi keluar</div></div>
     <div class="card"><div class="lbl">Saldo Akhir</div><div class="val">${rp(saldoAkhir)}</div><div class="sub">Bank ${rp(bank)} · Tunai ${rp(cash)}</div></div>
-    <div class="card"><div class="lbl">Jumlah Transaksi</div><div class="val">${TX.length}</div><div class="sub">${mlist.length ? BULAN[mlist[0]]+"–"+BULAN[mlist[mlist.length-1]]+" "+PROFILE.fiscal_year : "—"}</div></div>
+    <div class="card"><div class="lbl">Transaksi Riil</div><div class="val">${TX.filter(t=>!isTransfer(t)).length}</div><div class="sub">${mlist.length ? BULAN[mlist[0]]+"–"+BULAN[mlist[mlist.length-1]]+" "+PROFILE.fiscal_year : "—"}</div></div>
   </div>
   <div class="panel"><b>Ringkasan per Bulan</b>
   <table style="margin-top:10px"><tr><th>Bulan</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir Bulan</th><th class="num">Transaksi</th></tr>${rows}</table>
@@ -808,10 +812,13 @@ function renderProfil(){
     ["principal_name","Nama Kepala Sekolah","text"],["principal_nip","NIP Kepala Sekolah","text"],
     ["treasurer_name","Nama Bendahara BOSP","text"],["treasurer_nip","NIP Bendahara","text"],
     ["sign_city","Kota Tanda Tangan","text"],
+    ["bank_name","Nama Bank","text"],["bank_account_no","Nomor Rekening Bank","text"],
+    ["bank_account_name","Nama Rekening Bank","text"],["school_code","Kode Sekolah","text"],
+    ["dpa_no","Nomor DPA SKPD","text"],["dpa_date","Tanggal DPA SKPD","date"],
     ["initial_bank_balance","Saldo Awal Bank (Rp)","text"],
     ["initial_cash_balance","Saldo Awal Kas Tunai (Rp)","text"]];
   const rows = F.map(f=>`<tr><th style="width:220px">${f[1]}</th>
-    <td><input type="${f[2]}" id="pf-${f[0]}" value="${esc(f[0]==="initial_bank_balance"||f[0]==="initial_cash_balance" ? fmt(PROFILE[f[0]]) : PROFILE[f[0]])}"></td></tr>`).join("");
+    <td><input type="${f[2]}" id="pf-${f[0]}" value="${esc(f[0]==="initial_bank_balance"||f[0]==="initial_cash_balance" ? fmt(PROFILE[f[0]]) : (PROFILE[f[0]] ?? ""))}"></td></tr>`).join("");
   document.getElementById("view-profil").innerHTML = `
   <h2>Profil Sekolah <span class="tag">${dataTag()}</span></h2>
   <div class="panel"><table>${rows}</table>
@@ -825,7 +832,9 @@ function saveProfil(){
   const num = id => { const v = parseAmount(g(id).value); return v === null ? 0 : v; };
   ["school_name","npsn","address","district","regency","province",
    "fund_source","principal_name","principal_nip","treasurer_name",
-   "treasurer_nip","sign_city"].forEach(k=>{ if(txt(k)) PROFILE[k] = txt(k); });
+   "treasurer_nip","sign_city","bank_name","bank_account_no",
+   "bank_account_name","school_code","dpa_no","dpa_date"]
+   .forEach(k=>{ PROFILE[k] = txt(k); });
   const fy = parseInt(txt("fiscal_year"), 10);
   if(fy >= 2000 && fy <= 2100) PROFILE.fiscal_year = fy;
   PROFILE.initial_bank_balance = num("initial_bank_balance");
@@ -844,7 +853,7 @@ function renderTransaksi(){
   const rows = list.map(t=>`<tr><td>${tglID(t.date)}</td><td>${esc(t.code)}</td><td>${esc(t.voucher)}</td>
     <td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td>${t.channel==="BANK"?"Bank":"Tunai"}</td>
     <td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td>
-    <td class="no-print"><button class="btn ghost" onclick="showKuitansi(${TX.indexOf(t)})">Kuitansi</button>${t.flow==="OUT" && !isTransfer(t) ? ` <button class="btn ghost" onclick="showBKP(${TX.indexOf(t)})">BKP</button>` : ""}</td></tr>`).join("");
+    <td class="no-print">${t.flow==="OUT" && !isTransfer(t) ? `<button class="btn ghost" onclick="showKuitansi(${TX.indexOf(t)})">Kuitansi</button> <button class="btn ghost" onclick="showBKP(${TX.indexOf(t)})">BKP</button>` : ""}</td></tr>`).join("");
   document.getElementById("view-transaksi").innerHTML = `
   <h2>Transaksi <span class="tag">${dataTag()}</span></h2>
   <div class="panel no-print"><label>Filter bulan: </label>
@@ -856,6 +865,7 @@ function renderTransaksi(){
 }
 function showKuitansi(idx){
   const t = TX[idx];
+  if(t.flow!=="OUT" || isTransfer(t)) return; /* kuitansi = dokumen pengeluaran */
   const html = `<div class="report-paper"><div class="kwit">
     <div style="text-align:center"><b style="font-size:16px">KUITANSI</b><br><span class="note">${esc(PROFILE.school_name)} · Dana ${esc(PROFILE.fund_source)} · Tahun Anggaran ${PROFILE.fiscal_year}</span></div>
     <table style="margin-top:14px"><tr><td style="border:0;width:180px">Telah terima dari</td><td style="border:0">: Bendahara BOSP ${esc(PROFILE.school_name)}</td></tr>
@@ -882,7 +892,7 @@ function bkpHTML(t){
       <tr><td class="bkp-label">Untuk Pembayaran</td><td>: <i>${esc(t.desc)}</i></td></tr>
     </table>
     <table class="bkp-terbilang"><tr><td>TERBILANG Rp.</td>
-      <td class="bkp-nominal"><b><i>${fmt(t.amount)},00</i></b></td></tr></table>
+      <td class="bkp-nominal"><b><i>${fmt(t.amount)}</i></b></td></tr></table>
     <div class="bkp-approve"><span>Mengetahui dan Menyetujui :</span>
       <span>Lunas dibayar : ${tglStrip(t.date)}</span></div>
     <div class="bkp-sign">
@@ -910,6 +920,7 @@ function bkpHTML(t){
 }
 function showBKP(idx){
   const t = TX[idx];
+  if(t.flow!=="OUT" || isTransfer(t)) return;
   document.getElementById("kuitansi-slot").innerHTML =
     `<div class="report-paper">${bkpHTML(t)}
      <p class="no-print" style="margin-top:12px"><button class="btn" onclick="window.print()">Cetak BKP</button></p></div>`;
@@ -986,14 +997,14 @@ async function handleImportFile(file){
 }
 
 /* ================= LAPORAN — MENU 4 KELOMPOK PERSIS SIMPAN-BOS ================= */
-const PER_TX = {label:"Dokumen per transaksi", note:"Dokumen ini diterbitkan per transaksi belanja. Di demo ini, buka tab Transaksi lalu klik tombol Kuitansi atau BKP pada baris transaksi untuk melihat dokumen per transaksi yang terisi otomatis (BKP mengikuti format asli Bukti Kas Pengeluaran)."};
+const PER_TX = {label:"Dokumen per transaksi", note:"Dokumen ini diterbitkan per transaksi pengeluaran riil. Pilih transaksi di bawah untuk mencetak dokumennya (BKP mengikuti format asli Bukti Kas Pengeluaran; surat lain format generik menunggu contoh resmi)."};
 const GROUPS = {
   bulanan: {label:"Laporan Bulanan", type:"MONTHLY", buttons:[
     ["sptjm","SPTJM"],["bku","Buku Kas Umum"],["pembantu_kas","Buku Pembantu Kas"],["pembantu_bank","Buku Pembantu Bank"],
     ["pembantu_pajak","Buku Pembantu Pajak"],["k7b","K7B"],["k7c","K7C"],["rekap_belanja","Rekapitulasi Belanja"],["k7a","BOS K7A"],
-    ["per_tx","Surat Pesanan"],["per_tx","Surat Balasan"],["per_tx","Kuitansi"],["per_tx","Faktur Barang"],
-    ["per_tx","Bukti Kas Pengeluaran (A2)"],["per_tx","Surat Perintah Kerja (SPK)"],["per_tx","B.A. Pemeriksaan dan Penerimaan Barang"],
-    ["per_tx","Berita Acara Serah Terima"],["per_tx","Surat Hasil Pemeriksaan"],["dokumen_perencanaan","Dokumen Perencanaan"],
+    ["per_tx:Surat Pesanan","Surat Pesanan"],["per_tx:Surat Balasan","Surat Balasan"],["per_tx:Kuitansi","Kuitansi"],["per_tx:Faktur Barang","Faktur Barang"],
+    ["per_tx:Bukti Kas Pengeluaran (A2)","Bukti Kas Pengeluaran (A2)"],["per_tx:Surat Perintah Kerja (SPK)","Surat Perintah Kerja (SPK)"],["per_tx:B.A. Pemeriksaan dan Penerimaan Barang","B.A. Pemeriksaan dan Penerimaan Barang"],
+    ["per_tx:Berita Acara Serah Terima","Berita Acara Serah Terima"],["per_tx:Surat Hasil Pemeriksaan","Surat Hasil Pemeriksaan"],["dokumen_perencanaan","Dokumen Perencanaan"],
     ["daftar_honor","Daftar Penerimaan Honor"]]},
   triwulan: {label:"Laporan Triwulan dan Tahap", type:"QUARTERLY", buttons:[
     ["sptjm","SPTJM"],["bku","Buku Kas Umum"],["k7a","BOS K7A"],["spb","SPB"],["sp2b","SP2B"],["lampiran_sp2b","Lampiran SP2B"],
@@ -1010,6 +1021,14 @@ const GROUPS = {
 let curGroup = "bulanan";
 let curPeriod = {type:"MONTHLY", value:1};
 let curSignDate = signDateDefault("MONTHLY",1);
+function signISODefault(type, value){
+  const ms = periodMonths(type,value); const last = ms[ms.length-1];
+  const d = new Date(PROFILE.fiscal_year, last, 0);
+  return PROFILE.fiscal_year+"-"+String(last).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+let curSignISO = signISODefault("MONTHLY",1);
+function resetSignDate(){ curSignISO = signISODefault(curPeriod.type, curPeriod.value);
+  curSignDate = tglID(curSignISO); }
 
 function renderLaporan(){
   const g = GROUPS[curGroup];
@@ -1028,9 +1047,9 @@ function renderLaporan(){
   <h2>Report / Laporan <span class="tag">DEMO</span></h2>
   <div class="group-tabs no-print">${Object.keys(GROUPS).map(k=>`<button data-group="${k}" class="${k===curGroup?"active":""}">${GROUPS[k].label}</button>`).join("")}</div>
   <div class="panel no-print">${selector}
-    <span style="margin-left:18px"><label>Tanggal Pengesahan: </label><b>${esc(curSignDate)}</b></span>
+    <span style="margin-left:18px"><label>Tanggal Pengesahan: </label><input type="date" id="sign-date" value="${curSignISO}"></span>
     <div class="pill-grid">${g.buttons.map(b=>`<button class="pill" onclick="openReport('${b[0]}')"><span class="ic">▤</span>${b[1]}</button>`).join("")}</div>
-    <p class="note">Tombol laporan pembukuan (BKU, Buku Pembantu, K7/K7A/K7B/K7C, SPTJM, Rekap, BA Rekonsiliasi) dihitung langsung dari data aktif (data contoh atau file import Anda). Dokumen bertanda per-transaksi dan format pernyataan generik (SPB/SP2T/SP2B/K8/Form 1C) menampilkan pratinjau dari data periode yang sama; format resminya tersedia di aplikasi penuh.</p>
+    <p class="note">Tombol laporan pembukuan (BKU, Buku Pembantu, K7/K7A/K7B/K7C, SPTJM, Rekap, BA Rekonsiliasi) dihitung langsung dari data aktif (data contoh atau file import Anda). Dokumen per-transaksi dan format pernyataan generik (SPB/SP2T/SP2B/K8/Form 1C/surat lampiran) menampilkan pratinjau dari data periode yang sama; format resminya masih menunggu contoh asli untuk disamakan persis (BKP sudah mengikuti format asli).</p>
   </div>
   <div id="report-slot"></div>`;
   document.querySelectorAll("[data-group]").forEach(b=> b.addEventListener("click", ()=>{
@@ -1039,14 +1058,16 @@ function renderLaporan(){
     else if(curGroup==="triwulan") curPeriod = {type:"QUARTERLY", value:1};
     else if(curGroup==="semester") curPeriod = {type:"SEMESTER", value:1};
     else curPeriod = {type:"ANNUAL", value:PROFILE.fiscal_year};
-    curSignDate = signDateDefault(curPeriod.type, curPeriod.value===PROFILE.fiscal_year?1:curPeriod.value);
-    if(curGroup==="tahunan") curSignDate = "31 Desember "+PROFILE.fiscal_year;
+    if(curGroup==="tahunan") curPeriod.value = 1;
+    resetSignDate();
     renderLaporan();
   }));
   const pv = document.getElementById("per-val");
-  if(pv) pv.addEventListener("change", ()=>{ curPeriod.value = +pv.value; curSignDate = signDateDefault(curPeriod.type, curPeriod.value); renderLaporan(); });
+  if(pv) pv.addEventListener("change", ()=>{ curPeriod.value = +pv.value; resetSignDate(); renderLaporan(); });
+  const sd = document.getElementById("sign-date");
+  if(sd) sd.addEventListener("change", ()=>{ if(sd.value){ curSignISO = sd.value; curSignDate = tglID(sd.value); } });
   const pm = document.getElementById("per-mode");
-  if(pm) pm.addEventListener("change", ()=>{ curPeriod.type = pm.value; curPeriod.value = 1; curSignDate = signDateDefault(curPeriod.type,1); renderLaporan(); });
+  if(pm) pm.addEventListener("change", ()=>{ curPeriod.type = pm.value; curPeriod.value = 1; resetSignDate(); renderLaporan(); });
 }
 
 /* ---------- builder laporan ---------- */
@@ -1065,12 +1086,12 @@ function channelLedger(months, channel, title){
   const opening = openingBalance(months, channel), closing = closingBalance(months, channel);
   let bal = opening;
   const rows = list.map((t,i)=>{ bal += t.flow==="IN"? t.amount : -t.amount;
-    return `<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td>
+    return `<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.code)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td>
     <td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td><td class="num">${fmt(bal)}</td></tr>`; }).join("");
   return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-  <table><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr>
-  <tr><td></td><td></td><td></td><td><b>Saldo Awal Periode</b></td><td></td><td></td><td class="num"><b>${fmt(opening)}</b></td></tr>${rows}
-  <tr class="total"><td colspan="4">Saldo Akhir Periode</td><td class="num">${fmt(sumFlow(list,"IN"))}</td><td class="num">${fmt(sumFlow(list,"OUT"))}</td><td class="num">${fmt(closing)}</td></tr></table>`
+  <table><tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No. Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr>
+  <tr><td></td><td></td><td></td><td></td><td><b>Saldo Awal Periode</b></td><td></td><td></td><td class="num"><b>${fmt(opening)}</b></td></tr>${rows}
+  <tr class="total"><td colspan="5">Saldo Akhir Periode</td><td class="num">${fmt(sumFlow(list,"IN"))}</td><td class="num">${fmt(sumFlow(list,"OUT"))}</td><td class="num">${fmt(closing)}</td></tr></table>`
   + signBlock(curSignDate, true);
 }
 function buildReport(kind){
@@ -1085,7 +1106,7 @@ function buildReport(kind){
   if(kind==="bku"){
     return ledgerTable(list, months, "Buku Kas Umum", curSignDate)
       + `<p style="margin-top:12px">Saldo BKU ${periodLabel(curPeriod.type,curPeriod.value)} sebesar <b>${rp(closing)}</b>, terdiri dari Saldo Tunai <b>${rp(cashEnd)}</b> dan Saldo Bank <b>${rp(bankEnd)}</b>.</p>`
-      + signBlock(curSignDate, true);
+      + signBlock(curSignDate, true, true);
   }
   if(kind==="pembantu_kas") return channelLedger(months,"CASH","Buku Pembantu Kas");
   if(kind==="pembantu_bank") return channelLedger(months,"BANK","Buku Pembantu Bank");
@@ -1129,12 +1150,14 @@ function buildReport(kind){
     const outModal = real.filter(t=>isModal(t)).reduce((s,t)=>s+t.amount,0);
     const outOperasi = tOut - outModal;
     return kop()+`<h3>Surat Pernyataan Tanggung Jawab Mutlak</h3>
+    <p>Nomor: …</p>
     <p>Saya yang bertanda tangan di bawah ini menyatakan bahwa bertanggung jawab secara formal dan material atas kebenaran realisasi penerimaan dan pengeluaran Dana BOSP ${esc(PROFILE.fund_source.replace("BOSP ",""))} serta kebenaran perhitungan dan setoran pajak yang telah dipungut atas penggunaan Dana BOSP tersebut pada ${periodLabel(curPeriod.type,curPeriod.value)}, dengan rincian sebagai berikut:</p>
     <table class="meta"><tr><td style="width:230px">1. NPSN</td><td>: ${esc(PROFILE.npsn)}</td></tr>
     <tr><td>2. Nama Sekolah</td><td>: ${esc(PROFILE.school_name)}</td></tr>
-    <tr><td>3. Kode Sekolah</td><td>: …</td></tr>
-    <tr><td>4. Nomor/Tanggal DPA SKPD</td><td>: …</td></tr></table>
-    <table><tr><th colspan="2">5. Kegiatan Dana BOSP</th><th class="num">Jumlah</th></tr>
+    <tr><td>3. Kode Sekolah</td><td>: ${esc(PROFILE.school_code||"…")}</td></tr>
+    <tr><td>4. Nomor/Tanggal DPA SKPD</td><td>: ${esc(PROFILE.dpa_no||"…")}${PROFILE.dpa_date ? " / "+tglStrip(PROFILE.dpa_date) : ""}</td></tr>
+    <tr><td>5. Kegiatan</td><td>: Dana ${esc(PROFILE.fund_source)}</td></tr></table>
+    <table><tr><th colspan="2">Rincian Dana BOSP</th><th class="num">Jumlah</th></tr>
     <tr><td colspan="2"><b>A.</b> Saldo Awal Dana BOSP</td><td class="num">${fmt(opening)}</td></tr>
     <tr><td colspan="2"><b>B.</b> Penerimaan Dana BOSP</td><td></td></tr>
     <tr><td></td><td>1. Tahap I</td><td class="num">${fmt(inT1)}</td></tr>
@@ -1151,12 +1174,19 @@ function buildReport(kind){
     <p>Demikian surat pernyataan ini dibuat dengan sebenarnya.</p>` + signBlock(curSignDate, false);
   }
   if(kind==="rekap_belanja"){
-    const modal = list.filter(t=>isModal(t) && !isTransfer(t)), jasa = list.filter(t=>t.flow==="OUT" && !isModal(t) && !isTransfer(t));
-    return kop()+`<h3>Rekapitulasi Belanja</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-    <table><tr><th>Jenis Belanja</th><th class="num">Transaksi</th><th class="num">Jumlah</th></tr>
-    <tr><td>Belanja Modal</td><td class="num">${modal.length}</td><td class="num">${fmt(sumFlow(modal,"OUT"))}</td></tr>
-    <tr><td>Belanja Barang/Jasa (Operasi)</td><td class="num">${jasa.length}</td><td class="num">${fmt(sumFlow(jasa,"OUT"))}</td></tr>
-    <tr class="total"><td>Jumlah Pengeluaran</td><td class="num">${modal.length+jasa.length}</td><td class="num">${fmt(tOut)}</td></tr></table>` + signBlock(curSignDate, true);
+    const section = (title, sub) => {
+      const byCode = {};
+      sub.forEach(t=>{ byCode[t.code] = (byCode[t.code]||0) + t.amount; });
+      const rows = Object.keys(byCode).sort().map(c=>`<tr><td>${esc(c)}</td><td class="num">${fmt(byCode[c])}</td></tr>`).join("");
+      return `<h3 style="text-align:left;text-transform:none">${title}</h3>
+      <table><tr><th>Kode Rekening</th><th class="num">Pengeluaran</th></tr>${rows}
+      <tr class="total"><td>Total ${title}</td><td class="num">${fmt(sumFlow(sub,"OUT"))}</td></tr></table>`;
+    };
+    const modal = list.filter(t=>isModal(t) && !isTransfer(t));
+    const jasa = list.filter(t=>t.flow==="OUT" && !isModal(t) && !isTransfer(t));
+    return kop()+`<h3>Rekapitulasi Belanja</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>`
+      + section("Belanja Modal", modal) + section("Belanja Barang/Jasa", jasa)
+      + `<p><b>Total seluruh belanja periode ini: ${rp(tOut)}</b></p>` + signBlock(curSignDate, true);
   }
   if(kind==="barekon"){
     return kop()+`<h3>Berita Acara Rekonsiliasi</h3>
@@ -1172,11 +1202,13 @@ function buildReport(kind){
     <p>Demikian Berita Acara Rekonsiliasi ini dibuat dengan sebenarnya.</p>` + signBlock(curSignDate, true);
   }
   if(kind==="lampiran_barekon" || kind==="lampiran_sp2b" || kind==="rincian_pengeluaran"){
-    /* Lampiran SP2B & Rincian Pengeluaran: hanya transaksi riil.
-       Lampiran BA Rekonsiliasi: seluruh baris (rekonsiliasi kas/bank). */
-    const rowsList = kind==="lampiran_barekon" ? list : real;
-    const rIn = kind==="lampiran_barekon" ? sumFlow(list,"IN") : tIn;
-    const rOut = kind==="lampiran_barekon" ? sumFlow(list,"OUT") : tOut;
+    /* Lampiran SP2B & Rincian Pengeluaran: hanya pengeluaran riil.
+       Lampiran BA Rekonsiliasi: seluruh baris tampil (termasuk kaki
+       mutasi), tapi baris Jumlah = total RIIL agar tidak menggelembung. */
+    const rowsList = kind==="lampiran_barekon" ? list
+      : real.filter(t=>t.flow==="OUT");
+    const rIn = kind==="lampiran_barekon" ? tIn : 0;
+    const rOut = tOut;
     const rows = rowsList.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td></tr>`).join("");
     const title = kind==="lampiran_barekon" ? "Lampiran Berita Acara Rekonsiliasi" : (kind==="lampiran_sp2b" ? "Lampiran SP2B — Rincian Transaksi" : "Rincian Pengeluaran Dana BOSP");
     return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
@@ -1185,12 +1217,13 @@ function buildReport(kind){
     <p>Saldo awal periode ${rp(opening)} · Saldo akhir periode ${rp(closing)} (Tunai ${rp(cashEnd)} · Bank ${rp(bankEnd)}).</p>` + signBlock(curSignDate, true);
   }
   if(kind==="rekap_pengeluaran"){
+    const out = real.filter(t=>t.flow==="OUT");
+    const byCode = {};
+    out.forEach(t=>{ byCode[t.code] = (byCode[t.code]||0) + t.amount; });
+    const rows = Object.keys(byCode).sort().map(c=>`<tr><td>${esc(c)}</td><td class="num">${fmt(byCode[c])}</td></tr>`).join("");
     return kop()+`<h3>Rekap Pengeluaran Dana BOSP</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-    <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
-    <tr><td>Saldo Awal Periode</td><td class="num">${fmt(opening)}</td></tr>
-    <tr><td>Total Penerimaan</td><td class="num">${fmt(tIn)}</td></tr>
-    <tr><td>Total Pengeluaran</td><td class="num">${fmt(tOut)}</td></tr>
-    <tr class="total"><td>Sisa Dana Akhir Periode</td><td class="num">${fmt(closing)}</td></tr></table>` + signBlock(curSignDate, true);
+    <table><tr><th>Kode Rekening</th><th class="num">Pengeluaran</th></tr>${rows}
+    <tr class="total"><td>Jumlah</td><td class="num">${fmt(tOut)}</td></tr></table>` + signBlock(curSignDate, true);
   }
   if(kind==="rekap_bmd"){
     const modal = list.filter(t=>isModal(t) && !isTransfer(t));
@@ -1208,19 +1241,24 @@ function buildReport(kind){
     return kop()+`<h3>BOS K8 — Rekapitulasi Laporan Penggunaan Dana BOS</h3><div class="meta" style="text-align:center">Tahun Anggaran ${PROFILE.fiscal_year} <span class="tag">PRATINJAU GENERIK</span></div>
     <table><tr><th>Bulan</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir Bulan</th></tr>${rows}
     <tr class="total"><td>Jumlah Setahun</td><td class="num">${fmt(sumFlowReal(TX,"IN"))}</td><td class="num">${fmt(sumFlowReal(TX,"OUT"))}</td><td class="num">${fmt(closingBalance(periodMonths("ANNUAL",0)))}</td></tr></table>
-    <p class="note">Format matriks generik — format resmi K8 disamakan di aplikasi penuh.</p>` + signBlock(curSignDate, true);
+    <p class="note">Format matriks generik — menunggu contoh format resmi K8 untuk disamakan persis.</p>` + signBlock(curSignDate, true);
   }
   if(kind==="dokumen_perencanaan") return k7Table(months, "Dokumen Perencanaan — Rekap Transaksi per Kode Rekening");
   if(kind==="daftar_honor"){
-    const honor = list.filter(t=>t.flow==="OUT" && t.desc.toLowerCase().includes("honor") && !isTransfer(t));
+    const honor = list.filter(t=>t.flow==="OUT" && t.desc.toLowerCase().includes("honor") && !isTax(t) && !isTransfer(t)); /* setoran PPh atas honorarium bukan penerimaan honor */
     const rows = honor.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.recipient)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amount)}</td><td></td></tr>`).join("");
     return kop()+`<h3>Daftar Penerimaan Honor</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
     <table><tr><th>No</th><th>Tanggal</th><th>Penerima</th><th>Uraian</th><th class="num">Jumlah</th><th>Tanda Tangan</th></tr>${rows}
     <tr class="total"><td colspan="4">Jumlah</td><td class="num">${fmt(sumFlow(honor,"OUT"))}</td><td></td></tr></table>` + signBlock(curSignDate, true);
   }
-  if(kind==="per_tx"){
-    return `<div class="panel"><b>${PER_TX.label}</b><p>${PER_TX.note}</p>
-    <p><button class="btn" onclick="show('transaksi')">Buka Tab Transaksi</button></p></div>`;
+  if(kind.startsWith("per_tx")){
+    const label = kind.slice(7) || PER_TX.label;
+    const outs = list.filter(t=>t.flow==="OUT" && !isTransfer(t));
+    const rows = outs.map(t=>`<tr><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td>
+      <td>${esc(t.recipient)}</td><td class="num">${fmt(t.amount)}</td>
+      <td><button class="btn ghost" onclick="showSurat(${TX.indexOf(t)},'${label.replace(/'/g,"")}')">Cetak</button></td></tr>`).join("");
+    return `<div class="panel"><b>${esc(label)}</b><p>${PER_TX.note}</p>
+    <table><tr><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th class="num">Nominal</th><th>Dokumen</th></tr>${rows}</table></div>`;
   }
   /* SPB / SP2T / SP2B — pernyataan generik dari data periode */
   const titles = {spb:"SPB — Surat Pernyataan Belanja", sp2t:"SP2T — Surat Pernyataan Tanggung Jawab", sp2b:"SP2B — Surat Pernyataan Pengajuan Belanja"};
@@ -1231,11 +1269,42 @@ function buildReport(kind){
   <tr><td>Penerimaan</td><td class="num">${fmt(tIn)}</td></tr>
   <tr><td>Pengeluaran</td><td class="num">${fmt(tOut)}</td></tr>
   <tr class="total"><td>Sisa Dana (Tunai ${rp(cashEnd)} · Bank ${rp(bankEnd)})</td><td class="num">${fmt(closing)}</td></tr></table>
-  <p class="note">Pratinjau generik dari data periode yang sama — format resmi dokumen ini tersedia di aplikasi penuh.</p>` + signBlock(curSignDate, true);
+  <p class="note">Pratinjau generik dari data periode yang sama — menunggu contoh format resmi dokumen ini untuk disamakan persis.</p>` + signBlock(curSignDate, true);
+}
+const SURAT_INTRO = {
+  "Surat Pesanan": "Dengan ini kami memesan barang/jasa sebagaimana uraian di bawah ini kepada penyedia yang tercantum, untuk keperluan kegiatan sekolah yang dibiayai Dana BOSP. Pembayaran dilakukan setelah barang diterima dan diperiksa dengan baik.",
+  "Surat Balasan": "Menanggapi pesanan dari sekolah, penyedia yang tercantum di bawah ini menyatakan sanggup menyediakan barang/jasa sesuai uraian dan nilai yang tercantum, dan akan menyerahkannya sesuai jadwal yang disepakati.",
+  "Faktur Barang": "Faktur penjualan barang/jasa dari penyedia kepada sekolah atas transaksi berikut. Barang telah diserahkan dan diterima dalam keadaan baik.",
+  "Surat Perintah Kerja (SPK)": "Kepala sekolah memerintahkan kepada pihak kedua yang tercantum di bawah ini untuk melaksanakan pekerjaan sebagaimana uraian berikut, dengan nilai pekerjaan sebagaimana tercantum, dibiayai dari Dana BOSP.",
+  "B.A. Pemeriksaan dan Penerimaan Barang": "Pada tanggal transaksi di bawah ini telah dilakukan pemeriksaan dan penerimaan barang/jasa. Berdasarkan pemeriksaan, barang dinyatakan sesuai dengan pesanan dari segi jumlah, jenis, dan kondisi, dan diterima dengan baik oleh sekolah.",
+  "Berita Acara Serah Terima": "Pada tanggal transaksi di bawah ini, pihak pertama (penyedia) telah menyerahkan dan pihak kedua (sekolah) telah menerima barang/jasa sebagaimana uraian berikut dalam keadaan baik dan lengkap.",
+  "Surat Hasil Pemeriksaan": "Berdasarkan pemeriksaan atas pengadaan barang/jasa berikut, pemeriksa menyatakan pekerjaan/pengadaan telah dilaksanakan sesuai ketentuan dan hasilnya dapat diterima untuk dibayar dari Dana BOSP."
+};
+function showSurat(idx, label){
+  const t = TX[idx];
+  if(!t || t.flow!=="OUT" || isTransfer(t)) return;
+  const slot = document.getElementById("report-slot");
+  if(label==="Kuitansi"){ show("transaksi"); showKuitansi(idx); return; }
+  if(label.startsWith("Bukti Kas Pengeluaran")){ show("transaksi"); showBKP(idx); return; }
+  slot.innerHTML = `<div class="report-paper">${kop()}
+    <h3>${esc(label.toUpperCase())}</h3><p>${esc(SURAT_INTRO[label]||"")}</p>
+    <table class="meta">
+    <tr><td style="width:210px">No. Bukti / BKP</td><td>: ${esc(t.voucher||"-")}</td></tr>
+    <tr><td>Tanggal</td><td>: ${tglID(t.date)}</td></tr>
+    <tr><td>Penyedia / Penerima</td><td>: ${esc(t.recipient||"-")}</td></tr>
+    <tr><td>Kode Rekening</td><td>: ${esc(t.code||"-")}</td></tr>
+    <tr><td>Uraian Barang / Pekerjaan</td><td>: ${esc(t.desc)}</td></tr>
+    <tr><td>Nilai</td><td>: <b>${rp(t.amount)}</b></td></tr>
+    <tr><td>Sumber Kas</td><td>: ${t.channel==="BANK"?"Bank":"Tunai"} — Dana BOSP ${PROFILE.fiscal_year}</td></tr></table>
+    <div class="sign"><div><div>Penyedia / Pihak Kedua,</div><div class="nm">${esc(t.recipient||"....................")}</div></div>
+    <div><div>Bendahara BOSP,</div><div class="nm">${esc(PROFILE.treasurer_name)}</div><div>NIP. ${esc(PROFILE.treasurer_nip)}</div></div>
+    <div><div>Kepala Sekolah,</div><div class="nm">${esc(PROFILE.principal_name)}</div><div>NIP. ${esc(PROFILE.principal_nip)}</div></div></div>
+    <p class="no-print" style="margin-top:16px"><button class="btn" onclick="window.print()">Cetak Laporan</button></p></div>`;
+  slot.scrollIntoView({behavior:"smooth"});
 }
 function openReport(kind){
   const slot = document.getElementById("report-slot");
-  slot.innerHTML = kind==="per_tx" ? buildReport(kind)
+  slot.innerHTML = kind.startsWith("per_tx") ? buildReport(kind)
     : `<div class="report-paper">${buildReport(kind)}<p class="no-print" style="margin-top:16px"><button class="btn" onclick="window.print()">Cetak Laporan</button></p></div>`;
   slot.scrollIntoView({behavior:"smooth"});
 }
