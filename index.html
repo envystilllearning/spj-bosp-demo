@@ -259,6 +259,130 @@ html,body{max-width:100%;overflow-x:hidden}
 @media print{ .k7-tbl th{font-size:7.2px;padding:2.5px 2px} }
 .k7-tbl th{word-break:break-word;overflow:hidden}
 @media print{.doc-meta td{padding:1px 6px;font-size:11px;line-height:1.35}.doc-tbl th,.doc-tbl td{font-size:10px;padding:2.5px 5px}}
+
+/* skema font seragam + anti-overlap angka (11 Des): pembukuan ARKAS
+   Arial, surat formal Times, BKP Arial asli; angka tabular rata
+   kanan tidak terpotong, layar sempit tabel scroll di kartu. */
+.report-paper{font-family:Arial,Helvetica,sans-serif;font-size:13px}
+.report-paper h3{font-size:16px}
+.report-paper .kop .sch{font-size:16px}
+.ident td{font-size:12.5px}
+.rep-foot{font-size:10.5px}
+.sign{font-size:12.5px}
+.formal.sans-doc{font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45}
+.formal.sans-doc table{font-size:12px}
+td.num,th.num,.k7-tbl td{font-variant-numeric:tabular-nums;letter-spacing:0}
+.report-paper .ledger-tbl th,.report-paper .ledger-tbl td,
+.report-paper .pajak-tbl th,.report-paper .pajak-tbl td,
+.report-paper .rincian-tbl th,.report-paper .rincian-tbl td{font-size:11.5px;padding:3.5px 5px}
+.report-paper .ledger-tbl thead th,.report-paper .pajak-tbl thead th,
+.report-paper .rincian-tbl thead th{font-size:10.5px}
+.report-paper .k7-tbl th{font-size:9.5px;padding:3px 3px;overflow-wrap:anywhere;word-break:break-word}
+.report-paper .k7-tbl td{font-size:10px;padding:3px 3.5px}
+.ledger-tbl th:nth-child(1){width:8%}.ledger-tbl th:nth-child(2){width:10%}
+.ledger-tbl th:nth-child(3){width:11%}.ledger-tbl th:nth-child(4){width:8%}
+.ledger-tbl th:nth-child(5){width:25%}.ledger-tbl th:nth-child(6){width:12%}
+.ledger-tbl th:nth-child(7){width:13%}.ledger-tbl th:nth-child(8){width:13%}
+.pajak-tbl th:nth-child(1){width:8%}.pajak-tbl th:nth-child(2){width:10%}
+.pajak-tbl th:nth-child(3){width:18%}.pajak-tbl thead tr:nth-child(2) th{width:8%}
+.pajak-tbl th:nth-child(9){width:12%}.pajak-tbl th:nth-child(10){width:12%}
+.rincian-tbl th:nth-child(1){width:11%}.rincian-tbl th:nth-child(2){width:10%}
+.rincian-tbl th:nth-child(3){width:31%}.rincian-tbl th:nth-child(4){width:16%}
+.rincian-tbl th:nth-child(5){width:16%}.rincian-tbl th:nth-child(6){width:16%}
+.rkas-tbl th:nth-child(1){width:10%}.rkas-tbl th:nth-child(2){width:12%}
+.rkas-tbl th:nth-child(3){width:20%}.rkas-tbl th:nth-child(4){width:5%}
+.rkas-tbl th:nth-child(5){width:8%}.rkas-tbl th:nth-child(6){width:12%}
+.rkas-tbl th:nth-child(7){width:12%}.rkas-tbl th:nth-child(8){width:11%}
+.rkas-tbl th:nth-child(9){width:10%}
+.honor-tbl th:nth-child(1){width:4%}.honor-tbl th:nth-child(2){width:20%}
+.honor-tbl th:nth-child(3){width:26%}.honor-tbl th:nth-child(4){width:11%}
+.honor-tbl th:nth-child(5){width:10%}.honor-tbl th:nth-child(6){width:15%}
+.honor-tbl th:nth-child(7){width:14%}
+.bkp{font-size:9.5pt}.bkp-title{font-size:13pt}
+.bkp-approve,.bkp-sign,.bkp-foot{font-size:8.5pt}.bkp-name{font-size:9.5pt}
+@media screen{
+  .report-paper table:not(.meta):not(.ident):not(.close-tbl):not(.doc-meta){min-width:700px}
+  .report-paper .ledger-tbl{min-width:860px}
+  .report-paper .pajak-tbl{min-width:840px}
+  .report-paper .k7-tbl{min-width:1020px}
+  .report-paper .rincian-tbl{min-width:720px}
+  .report-paper .doc-tbl{min-width:880px}
+}
+@media print{
+  .report-paper{font-size:11.5px}
+  .report-paper h3{font-size:15px}
+  .report-paper .kop .sch{font-size:15px}
+  .ident td{font-size:11px}
+  .rep-foot{font-size:10px}
+  .sign{font-size:11px}
+  .report-paper table{min-width:0!important}
+  .report-paper .ledger-tbl th,.report-paper .ledger-tbl td,
+  .report-paper .pajak-tbl th,.report-paper .pajak-tbl td,
+  .report-paper .rincian-tbl th,.report-paper .rincian-tbl td{font-size:10px;padding:2.5px 5px}
+  .report-paper .ledger-tbl td{font-size:9.8px}
+  .report-paper .ledger-tbl thead th,.report-paper .pajak-tbl thead th,
+  .report-paper .rincian-tbl thead th{font-size:9.5px}
+  .report-paper .k7-tbl th{font-size:7.2px;padding:2.5px 2px}
+  .report-paper .k7-tbl td{font-size:8.5px;padding:2.5px 3px}
+  .report-paper .doc-tbl th,.report-paper .doc-tbl td{font-size:10px;padding:2.5px 5px}
+  .formal.sans-doc{font-size:11.5px}
+  .doc-note{font-size:10.5px}
+}
+
+@media screen{
+  .report-paper table.ledger-tbl{min-width:860px}
+  .report-paper table.pajak-tbl{min-width:840px}
+  .report-paper table.k7-tbl{min-width:1020px}
+  .report-paper table.rincian-tbl{min-width:720px}
+  .report-paper table.doc-tbl{min-width:960px}
+}
+.formal .kop .sch{font-size:17px}
+@media print{
+  .formal{font-size:12.5px}
+  .formal .kop .sch{font-size:16px}
+  .formal table{font-size:11.5px}
+  .formal .doc-meta td{font-size:12px}
+  .formal .sign{font-size:11.5px}
+}
+
+@media screen{
+  #report-slot .report-paper table.ledger-tbl{min-width:860px}
+  #report-slot .report-paper table.pajak-tbl{min-width:840px}
+  #report-slot .report-paper table.k7-tbl{min-width:1020px}
+  #report-slot .report-paper table.rincian-tbl{min-width:720px}
+  #report-slot .report-paper table.doc-tbl{min-width:960px}
+}
+@media print{
+  .report-paper .doc-tbl th,.report-paper .doc-tbl td{font-size:10px}
+  .formal.sans-doc table{font-size:10px}
+}
+
+/* tanda tangan menempel konten: rapat + anti halaman tanda tangan saja */
+.sign{margin-top:14px;break-inside:avoid;page-break-inside:avoid}
+.sign .nm,.sign .sign-name{margin-top:40px}
+.close-tbl,.rep-foot{break-inside:avoid}
+@media print{
+  .sign{margin-top:10px}
+  .sign .nm,.sign .sign-name{margin-top:36px}
+  .formal p{margin:5px 0}
+  .formal.sans-doc p{margin:4px 0}
+  .doc-meta{margin:6px 0}
+  .doc-tbl{margin:8px 0}
+  .kop{margin-bottom:8px;padding-bottom:5px}
+}
+
+@media print{
+  .report-paper:has(.rkas-tbl) .kop{margin-bottom:4px;padding-bottom:3px}
+  .report-paper:has(.rkas-tbl) .kop .sch{font-size:14px}
+  .report-paper:has(.rkas-tbl) .kop .addr{font-size:10.5px}
+  .report-paper:has(.rkas-tbl) h3{font-size:14px}
+  .report-paper:has(.rkas-tbl) .doc-meta{margin:2px 0 4px}
+  .report-paper:has(.rkas-tbl) .doc-meta td{font-size:10.5px;padding:0.5px 6px 0.5px 0;line-height:1.3}
+  .report-paper:has(.rkas-tbl) .rkas-tbl th,.report-paper:has(.rkas-tbl) .rkas-tbl td{font-size:9.5px;padding:2px 4px;line-height:1.25}
+  .report-paper:has(.rkas-tbl) p{margin:3px 0;line-height:1.3}
+  .report-paper:has(.rkas-tbl) .sign{margin-top:6px}
+  .report-paper:has(.rkas-tbl) .sign .nm,.report-paper:has(.rkas-tbl) .sign .sign-name{margin-top:28px}
+}
 </style>
 </head>
 <body>
@@ -1610,7 +1734,7 @@ function buildReport(kind){
     const rowsArr = Object.keys(agg).sort().map(k=>agg[k]);
     const rows = rowsArr.map(r=>`<tr><td>${esc(r.code)}</td><td>-</td><td>${esc(r.desc)}</td><td class="num">${r.volume}</td><td>paket/kegiatan</td><td class="num">${fmt(r.jumlah/r.volume)}</td><td class="num">${fmt(r.jumlah)}</td><td class="num">${fmt(r.t1)}</td><td class="num">${fmt(r.t2)}</td></tr>`).join("");
     const totOut = rowsArr.reduce((a,r)=>a+r.jumlah,0);
-    return `<div class="pg-land">`+kop()+`<div class="formal"><h3>DOKUMEN PERENCANAAN (RKAS)</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    return `<div class="pg-land">`+kop()+`<div class="formal sans-doc"><h3>DOKUMEN PERENCANAAN (RKAS)</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
     <table class="doc-meta">
     <tr><td>Nama Satuan Pendidikan</td><td>: ${esc(PROFILE.school_name)}</td></tr>
     <tr><td>Desa/Kelurahan · Kecamatan</td><td>: ${esc(PROFILE.address)} · ${esc(PROFILE.district)}</td></tr>
@@ -1618,7 +1742,7 @@ function buildReport(kind){
     <tr><td>NPSN</td><td>: ${esc(PROFILE.npsn)}</td></tr>
     <tr><td>Sumber Dana</td><td>: Dana ${esc(PROFILE.fund_source)}</td></tr>
     <tr><td>Tahun Anggaran · Periode</td><td>: ${PROFILE.fiscal_year} · ${periodLabel(curPeriod.type,curPeriod.value)}</td></tr></table>
-    <table class="doc-tbl"><tr><th>Kode Rekening</th><th>Program/Kegiatan SNP</th><th>Uraian</th><th class="num">Volume</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Jumlah (Rp)</th><th class="num">Tahap I (Rp)</th><th class="num">Tahap II (Rp)</th></tr>${rows}
+    <table class="doc-tbl rkas-tbl"><tr><th>Kode Rekening</th><th>Program/Kegiatan SNP</th><th>Uraian</th><th class="num">Volume</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Jumlah (Rp)</th><th class="num">Tahap I (Rp)</th><th class="num">Tahap II (Rp)</th></tr>${rows}
     <tr class="total"><td colspan="6">JUMLAH BELANJA</td><td class="num">${fmt(totOut)}</td><td class="num">${fmt(rowsArr.reduce((a,r)=>a+r.t1,0))}</td><td class="num">${fmt(rowsArr.reduce((a,r)=>a+r.t2,0))}</td></tr></table>
     <p>Terbilang: <i># ${terbilangCap(totOut)} Rupiah #</i> · Total penerimaan periode ini: ${rp(tIn)}.</p>
     <p class="doc-note">Kolom mengikuti format RKAS (Persesjen Kemendikbudristek 13/2022 format B.1). Aplikasi tidak menyimpan pagu RKAS resmi dari ARKAS, sehingga baris di atas diturunkan dari transaksi belanja yang tercatat pada periode ini (volume = jumlah transaksi sejenis); samakan dengan dokumen RKAS/ARKAS sekolah sebelum pengesahan. Program/Kegiatan SNP diisi dari RKAS sekolah.</p>
@@ -1629,9 +1753,9 @@ function buildReport(kind){
     const honor = list.filter(t=>t.flow==="OUT" && t.desc.toLowerCase().includes("honor") && !isTax(t) && !isTransfer(t)); /* setoran PPh atas honorarium bukan penerimaan honor */
     const total = sumFlow(honor,"OUT");
     const rows = honor.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.recipient)}</td><td>${esc(t.desc)}<br><small>Kode Rekening: ${esc(t.code)}</small></td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td class="num">${fmt(t.amount)}</td><td class="ttd-cell">${i+1}. ……………………</td></tr>`).join("");
-    return `<div class="pg-land">`+kop()+`<div class="formal"><h3>DAFTAR PENERIMAAN HONORARIUM</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
+    return `<div class="pg-land">`+kop()+`<div class="formal sans-doc"><h3>DAFTAR PENERIMAAN HONORARIUM</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
     <p class="doc-note">Sekolah: ${esc(PROFILE.school_name)} · Periode: ${periodLabel(curPeriod.type,curPeriod.value)} · Sumber Dana: ${esc(PROFILE.fund_source)}. Dasar pembayaran: SK Kepala Sekolah tentang penetapan penerima honorarium dan pembagian tugas (dilampirkan), tercantum dalam RKAS. Setoran PPh atas honorarium dicatat terpisah pada Buku Pembantu Pajak dan tidak termasuk daftar ini.</p>
-    <table class="doc-tbl"><tr><th>No</th><th>Nama Penerima</th><th>Jabatan / Tugas (Uraian)</th><th>Tanggal Bayar</th><th>No. Bukti</th><th class="num">Jumlah Diterima (Rp)</th><th>Tanda Tangan Penerima</th></tr>${rows}
+    <table class="doc-tbl honor-tbl"><tr><th>No</th><th>Nama Penerima</th><th>Jabatan / Tugas (Uraian)</th><th>Tanggal Bayar</th><th>No. Bukti</th><th class="num">Jumlah Diterima (Rp)</th><th>Tanda Tangan Penerima</th></tr>${rows}
     <tr class="total"><td colspan="5">JUMLAH</td><td class="num">${fmt(total)}</td><td></td></tr></table>
     <p>Terbilang: <i># ${terbilangCap(total)} Rupiah #</i></p>
     <p>Pekerjaan/tugas tersebut telah dilaksanakan dan honorarium telah diterima oleh penerima sebagaimana tanda tangan di atas (atau bukti transfer terlampir). Daftar ini dibuat untuk pertanggungjawaban Dana BOSP ${periodLabel(curPeriod.type,curPeriod.value)}.</p></div>` + signBlock(curSignDate, true) + `</div>`;
