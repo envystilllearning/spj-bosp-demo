@@ -383,6 +383,95 @@ td.num,th.num,.k7-tbl td{font-variant-numeric:tabular-nums;letter-spacing:0}
   .report-paper:has(.rkas-tbl) .sign{margin-top:6px}
   .report-paper:has(.rkas-tbl) .sign .nm,.report-paper:has(.rkas-tbl) .sign .sign-name{margin-top:28px}
 }
+
+/* kerapian format tabel (audit tabel 11 Des): header rata tengah &
+   membungkus di dalam garisnya (header angka TIDAK nowrap), lebar
+   kolom seimbang isi, border seragam, total bold + garis atas. */
+.report-paper table:not(.meta):not(.ident):not(.close-tbl):not(.doc-meta){table-layout:fixed;width:100%}
+.report-paper table th,.formal table th{text-align:center;vertical-align:middle;letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.25;padding:5px 4px}
+.report-paper th.num,.formal th.num{white-space:normal}
+.report-paper td,.formal td{vertical-align:middle}
+.report-paper th,.report-paper td,.formal th,.formal td{border:1px solid #94a3b8}
+.report-paper .ident td,.report-paper .close-tbl td,.report-paper .meta td,.report-paper .doc-meta td,.formal .doc-meta td{border:0}
+.report-paper tr.total td,.formal tr.total td{border-top:2px solid #334155;font-weight:700}
+.ledger-tbl th:nth-child(1){width:7.5%}.ledger-tbl th:nth-child(2){width:9%}
+.ledger-tbl th:nth-child(3){width:10.5%}.ledger-tbl th:nth-child(4){width:7.5%}
+.ledger-tbl th:nth-child(5){width:29.5%}.ledger-tbl th:nth-child(6){width:12%}
+.ledger-tbl th:nth-child(7){width:12%}.ledger-tbl th:nth-child(8){width:12%}
+.pajak-tbl th:nth-child(1){width:7.5%}.pajak-tbl th:nth-child(2){width:9%}
+.pajak-tbl th:nth-child(3){width:22%}.pajak-tbl thead tr:nth-child(2) th{width:7.5%}
+.pajak-tbl thead tr:nth-child(1) th:nth-child(5){width:12%}
+.pajak-tbl thead tr:nth-child(1) th:nth-child(6){width:12%}
+.rincian-tbl th:nth-child(1){width:10%}.rincian-tbl th:nth-child(2){width:9%}
+.rincian-tbl th:nth-child(3){width:36%}.rincian-tbl th:nth-child(4){width:15%}
+.rincian-tbl th:nth-child(5){width:15%}.rincian-tbl th:nth-child(6){width:15%}
+.k7-tbl th:nth-child(1){width:3.5%}.k7-tbl th:nth-child(2){width:13%}
+.k7-tbl th:nth-child(n+3){width:6.82%}.k7-tbl th:nth-child(14){width:8.5%}
+.k7-tbl thead th{overflow:visible;overflow-wrap:break-word;word-break:normal}
+.rkas-tbl th:nth-child(1){width:9%}.rkas-tbl th:nth-child(2){width:10%}
+.rkas-tbl th:nth-child(3){width:24%}.rkas-tbl th:nth-child(4){width:5%}
+.rkas-tbl th:nth-child(5){width:8%}.rkas-tbl th:nth-child(6){width:11%}
+.rkas-tbl th:nth-child(7){width:11%}.rkas-tbl th:nth-child(8){width:11%}
+.rkas-tbl th:nth-child(9){width:11%}
+.honor-tbl th:nth-child(1){width:3.5%}.honor-tbl th:nth-child(2){width:19%}
+.honor-tbl th:nth-child(3){width:27%}.honor-tbl th:nth-child(4){width:10%}
+.honor-tbl th:nth-child(5){width:9%}.honor-tbl th:nth-child(6){width:15%}
+.honor-tbl th:nth-child(7){width:16.5%}
+.detail-tbl th:nth-child(1){width:4%}.detail-tbl th:nth-child(2){width:10%}
+.detail-tbl th:nth-child(3){width:11%}.detail-tbl th:nth-child(4){width:9%}
+.detail-tbl th:nth-child(5){width:30%}.detail-tbl th:nth-child(6){width:12%}
+.detail-tbl th:nth-child(7){width:12%}.detail-tbl th:nth-child(8){width:12%}
+.detail7-tbl th:nth-child(1){width:4%}.detail7-tbl th:nth-child(2){width:11%}
+.detail7-tbl th:nth-child(3){width:10%}.detail7-tbl th:nth-child(4){width:30%}
+.detail7-tbl th:nth-child(5){width:16%}.detail7-tbl th:nth-child(6){width:14.5%}
+.detail7-tbl th:nth-child(7){width:14.5%}
+.rekap-tbl th:nth-child(1){width:36%}.rekap-tbl th:nth-child(2){width:32%}
+.rekap-tbl th:nth-child(3){width:32%}
+.rekap2-tbl th:nth-child(1){width:58%}.rekap2-tbl th:nth-child(2){width:42%}
+.sum-tbl th:nth-child(1),.sum-tbl td:nth-child(1){width:68%}
+.sum-tbl th:nth-child(2),.sum-tbl td:nth-child(2){width:32%}
+.bulan-tbl th:nth-child(1){width:28%}.bulan-tbl th:nth-child(n+2){width:24%}
+.bmd-tbl th:nth-child(1){width:4%}.bmd-tbl th:nth-child(2){width:10%}
+.bmd-tbl th:nth-child(3){width:38%}.bmd-tbl th:nth-child(4){width:30%}
+.bmd-tbl th:nth-child(5){width:18%}
+.per_tx-tbl th:nth-child(1){width:11%}.per_tx-tbl th:nth-child(2){width:10%}
+.per_tx-tbl th:nth-child(3){width:34%}.per_tx-tbl th:nth-child(4){width:17%}
+.per_tx-tbl th:nth-child(5){width:14%}.per_tx-tbl th:nth-child(6){width:14%}
+.barang-tbl th:nth-child(1){width:5%}.barang-tbl th:nth-child(2){width:37%}
+.barang-tbl th:nth-child(3){width:9%}.barang-tbl th:nth-child(4){width:11%}
+.barang-tbl th:nth-child(5){width:19%}.barang-tbl th:nth-child(6){width:19%}
+.barang-hasil-tbl th:nth-child(1){width:4%}.barang-hasil-tbl th:nth-child(2){width:28%}
+.barang-hasil-tbl th:nth-child(3){width:8%}.barang-hasil-tbl th:nth-child(4){width:10%}
+.barang-hasil-tbl th:nth-child(5){width:16%}.barang-hasil-tbl th:nth-child(6){width:16%}
+.barang-hasil-tbl th:nth-child(7){width:18%}
+.aspek-tbl th:nth-child(1){width:6%}.aspek-tbl th:nth-child(2){width:54%}
+.aspek-tbl th:nth-child(3){width:40%}
+.ledger-tbl td:nth-child(-n+4),.pajak-tbl td:nth-child(-n+2),
+.rincian-tbl td:nth-child(-n+2),.detail-tbl td:nth-child(-n+4),
+.detail7-tbl td:nth-child(-n+3),.k7-tbl td:nth-child(1),
+.honor-tbl td:nth-child(1),.honor-tbl td:nth-child(4),.honor-tbl td:nth-child(5),
+.rkas-tbl td:nth-child(1),.rkas-tbl td:nth-child(4),.rkas-tbl td:nth-child(5),
+.bmd-tbl td:nth-child(-n+2),.barang-tbl td:nth-child(1),
+.barang-tbl td:nth-child(3),.barang-tbl td:nth-child(4),
+.barang-hasil-tbl td:nth-child(1),.barang-hasil-tbl td:nth-child(3),
+.barang-hasil-tbl td:nth-child(4),.aspek-tbl td:nth-child(1),
+.rekap-tbl td:nth-child(1),.rekap2-tbl td:nth-child(1),
+.per_tx-tbl td:nth-child(-n+2){text-align:center}
+@media screen{
+  .report-paper table.detail-tbl,.report-paper table.detail7-tbl{min-width:860px}
+  .report-paper table.bmd-tbl{min-width:760px}
+  .report-paper table.sum-tbl,.report-paper table.rekap-tbl,
+  .report-paper table.rekap2-tbl,.report-paper table.bulan-tbl{min-width:520px}
+  .report-paper table.barang-tbl,.report-paper table.barang-hasil-tbl,
+  .report-paper table.aspek-tbl{min-width:640px}
+}
+@media print{
+  .report-paper table{min-width:0!important}
+  .report-paper th,.report-paper td,.formal th,.formal td{border:1px solid #444}
+  .report-paper .ident td,.report-paper .close-tbl td,.report-paper .meta td,.report-paper .doc-meta td,.formal .doc-meta td{border:0}
+  .report-paper tr.total td,.formal tr.total td{border-top:2px solid #000;background:#fff}
+  .report-paper table th,.formal table th{background:#fff;padding:4px 3px}
+}
 </style>
 </head>
 <body>
@@ -1024,7 +1113,7 @@ function ledgerTable(list, months, title, dateStr){
      dan menggerakkan saldo berjalan (net pasangan = 0). */
   const tIn = sumFlowReal(list,"IN"), tOut = sumFlowReal(list,"OUT");
   return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)} — ${esc(PROFILE.school_name)}</div>
-  <table><tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No. Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr>
+  <table class="detail-tbl"><tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No. Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr>
   <tr><td></td><td></td><td></td><td></td><td><b>Saldo Awal Periode</b></td><td></td><td></td><td class="num"><b>${fmt(opening)}</b></td></tr>
   ${ledgerRows(list, opening)}
   <tr class="total"><td colspan="5">Jumlah Periode Ini</td><td class="num">${fmt(tIn)}</td><td class="num">${fmt(tOut)}</td><td class="num">${fmt(closing)}</td></tr></table>`;
@@ -1177,7 +1266,7 @@ function pajakReport(months){
   }).join("");
   return `<div class="pg-land"><h3>BUKU PEMBANTU PAJAK</h3>${periodSubtitle()}
   ${identBlock("ledger","BKU - PAJAK")}
-  <table class="pajak-tbl"><thead><tr><th rowspan="2">TANGGAL</th><th rowspan="2">NO. KODE</th><th rowspan="2">URAIAN</th><th colspan="5">PENERIMAAN / DEBIT</th><th rowspan="2" class="num">PENGELUARAN/KREDIT</th><th rowspan="2" class="num">SALDO</th></tr>
+  <table class="pajak-tbl"><thead><tr><th rowspan="2">TANGGAL</th><th rowspan="2">NO. KODE</th><th rowspan="2">URAIAN</th><th colspan="5">PENERIMAAN / DEBIT</th><th rowspan="2" class="num">PENGELUARAN / KREDIT</th><th rowspan="2" class="num">SALDO</th></tr>
   <tr>${cols.map(c=>`<th class="num">${c}</th>`).join("")}</tr></thead><tbody>
   ${rows}
   <tr class="total"><td colspan="3">Jumlah</td>${cols.map(c=>`<td class="num">${rp0(tot[c])}</td>`).join("")}<td class="num">${rp0(totKredit)}</td><td class="num">${rp0(bal)}</td></tr></table>
@@ -1563,7 +1652,7 @@ function k7LegacyTable(months, title){
   list.forEach(t=>{ byCode[t.code] = byCode[t.code] || {inn:0,out:0}; byCode[t.code][t.flow==="IN"?"inn":"out"] += t.amount; });
   const rows = Object.keys(byCode).sort().map(c=>`<tr><td>${esc(c)}</td><td class="num">${fmt(byCode[c].inn)}</td><td class="num">${fmt(byCode[c].out)}</td></tr>`).join("");
   return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">Realisasi Penggunaan Dana BOSP per Kode Rekening — ${periodLabel(curPeriod.type,curPeriod.value)}</div>
-  <table><tr><th>Kode Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th></tr>${rows}
+  <table class="rekap-tbl"><tr><th>Kode Rekening</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th></tr>${rows}
   <tr class="total"><td>Jumlah</td><td class="num">${fmt(sumFlow(list,"IN"))}</td><td class="num">${fmt(sumFlow(list,"OUT"))}</td></tr></table>`
   + signBlock(curSignDate, true);
 }
@@ -1575,7 +1664,7 @@ function channelLedger(months, channel, title){
     return `<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.code)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td>
     <td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td><td class="num">${fmt(bal)}</td></tr>`; }).join("");
   return kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-  <table><tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No. Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr>
+  <table class="detail-tbl"><tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No. Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr>
   <tr><td></td><td></td><td></td><td></td><td><b>Saldo Awal Periode</b></td><td></td><td></td><td class="num"><b>${fmt(opening)}</b></td></tr>${rows}
   <tr class="total"><td colspan="5">Saldo Akhir Periode</td><td class="num">${fmt(sumFlow(list,"IN"))}</td><td class="num">${fmt(sumFlow(list,"OUT"))}</td><td class="num">${fmt(closing)}</td></tr></table>`
   + signBlock(curSignDate, true);
@@ -1597,7 +1686,7 @@ function buildReport(kind){
   if(kind==="form1c") return k7LegacyTable(months, "Form 1C — Rekapitulasi Realisasi Penggunaan Dana BOSP Tahun Anggaran "+PROFILE.fiscal_year);
   if(kind==="k7b"){
     return kop()+`<h3>Register Penutupan Kas (BOS K7B)</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-    <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+    <table class="sum-tbl"><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
     <tr><td>Saldo Awal Periode</td><td class="num">${fmt(opening)}</td></tr>
     <tr><td>Penerimaan Periode Ini</td><td class="num">${fmt(tIn)}</td></tr>
     <tr><td>Pengeluaran Periode Ini</td><td class="num">${fmt(tOut)}</td></tr>
@@ -1609,7 +1698,7 @@ function buildReport(kind){
   if(kind==="k7c"){
     return kop()+`<h3>Berita Acara Pemeriksaan Kas (BOS K7C)</h3>
     <p>Pada hari ini, ${esc(curSignDate)}, telah dilakukan pemeriksaan kas terhadap Bendahara BOSP ${esc(PROFILE.school_name)} untuk ${periodLabel(curPeriod.type,curPeriod.value)}, dengan hasil sebagai berikut:</p>
-    <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+    <table class="sum-tbl"><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
     <tr><td>Saldo menurut Buku Kas Umum</td><td class="num">${fmt(closing)}</td></tr>
     <tr><td>Uang tunai yang ada di kas</td><td class="num">${fmt(cashEnd)}</td></tr>
     <tr><td>Saldo yang ada di bank</td><td class="num">${fmt(bankEnd)}</td></tr>
@@ -1635,7 +1724,7 @@ function buildReport(kind){
     <tr><td>3. Kode Sekolah</td><td>: ${esc(PROFILE.school_code||dots)}</td></tr>
     <tr><td>4. Nomor/Tanggal DPA SKPD</td><td>: ${esc(PROFILE.dpa_no||dots)}${PROFILE.dpa_date ? " / "+tglStrip(PROFILE.dpa_date) : ""}</td></tr>
     <tr><td>5. Kegiatan Dana BOSP</td><td></td></tr></table>
-    <table><tr><th colspan="2">Rincian Dana BOSP</th><th class="num">Jumlah</th></tr>
+    <table class="sum-tbl"><tr><th colspan="2">Rincian Dana BOSP</th><th class="num">Jumlah</th></tr>
     <tr><td colspan="2"><b>A.</b> Saldo Awal Dana BOSP</td><td class="num">${rpDot(opening)}</td></tr>
     <tr><td colspan="2"><b>B.</b> Penerimaan Dana BOSP</td><td></td></tr>
     <tr><td></td><td>1. Tahap I</td><td class="num">${rpDot(inT1)}</td></tr>
@@ -1659,7 +1748,7 @@ function buildReport(kind){
       sub.forEach(t=>{ byCode[t.code] = (byCode[t.code]||0) + t.amount; });
       const rows = Object.keys(byCode).sort().map(c=>`<tr><td>${esc(c)}</td><td class="num">${fmt(byCode[c])}</td></tr>`).join("");
       return `<h3 style="text-align:left;text-transform:none">${title}</h3>
-      <table><tr><th>Kode Rekening</th><th class="num">Pengeluaran</th></tr>${rows}
+      <table class="rekap2-tbl"><tr><th>Kode Rekening</th><th class="num">Pengeluaran</th></tr>${rows}
       <tr class="total"><td>Total ${title}</td><td class="num">${fmt(sumFlow(sub,"OUT"))}</td></tr></table>`;
     };
     const modal = list.filter(t=>isModal(t) && !isTransfer(t));
@@ -1671,7 +1760,7 @@ function buildReport(kind){
   if(kind==="barekon"){
     return kop()+`<h3>Berita Acara Rekonsiliasi</h3>
     <p>Pada hari ini, ${esc(curSignDate)}, telah dilakukan rekonsiliasi antara catatan Bendahara BOSP dengan saldo kas dan bank ${esc(PROFILE.school_name)} untuk ${periodLabel(curPeriod.type,curPeriod.value)}, dengan hasil sebagai berikut:</p>
-    <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+    <table class="sum-tbl"><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
     <tr><td>Saldo Awal Periode</td><td class="num">${fmt(opening)}</td></tr>
     <tr><td>Penerimaan Periode Ini</td><td class="num">${fmt(tIn)}</td></tr>
     <tr><td>Pengeluaran Periode Ini</td><td class="num">${fmt(tOut)}</td></tr>
@@ -1692,7 +1781,7 @@ function buildReport(kind){
     const rows = rowsList.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.voucher)}</td><td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td class="num">${t.flow==="IN"?fmt(t.amount):""}</td><td class="num">${t.flow==="OUT"?fmt(t.amount):""}</td></tr>`).join("");
     const title = kind==="lampiran_barekon" ? "Lampiran Berita Acara Rekonsiliasi" : (kind==="lampiran_sp2b" ? "Lampiran SP2B — Rincian Transaksi" : "Rincian Pengeluaran Dana BOSP");
     return `<div class="pg-land">`+kop()+`<h3>${title}</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-    <table><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th></tr>${rows}
+    <table class="detail7-tbl"><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th></tr>${rows}
     <tr class="total"><td colspan="5">Jumlah</td><td class="num">${fmt(rIn)}</td><td class="num">${fmt(rOut)}</td></tr></table>
     <p>Saldo awal periode ${rp(opening)} · Saldo akhir periode ${rp(closing)} (Tunai ${rp(cashEnd)} · Bank ${rp(bankEnd)}).</p>` + signBlock(curSignDate, true) + `</div>`;
   }
@@ -1702,14 +1791,14 @@ function buildReport(kind){
     out.forEach(t=>{ byCode[t.code] = (byCode[t.code]||0) + t.amount; });
     const rows = Object.keys(byCode).sort().map(c=>`<tr><td>${esc(c)}</td><td class="num">${fmt(byCode[c])}</td></tr>`).join("");
     return kop()+`<h3>Rekap Pengeluaran Dana BOSP</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-    <table><tr><th>Kode Rekening</th><th class="num">Pengeluaran</th></tr>${rows}
+    <table class="rekap2-tbl"><tr><th>Kode Rekening</th><th class="num">Pengeluaran</th></tr>${rows}
     <tr class="total"><td>Jumlah</td><td class="num">${fmt(tOut)}</td></tr></table>` + signBlock(curSignDate, true);
   }
   if(kind==="rekap_bmd"){
     const modal = list.filter(t=>isModal(t) && !isTransfer(t));
     const rows = modal.map((t,i)=>`<tr><td>${i+1}</td><td>${tglID(t.date)}</td><td>${esc(t.desc)}</td><td>${esc(t.recipient)}</td><td class="num">${fmt(t.amount)}</td></tr>`).join("");
     return `<div class="pg-land">`+kop()+`<h3>Rekap Pembelian Barang Milik Daerah</h3><div class="meta" style="text-align:center">${periodLabel(curPeriod.type,curPeriod.value)}</div>
-    <table><tr><th>No</th><th>Tanggal</th><th>Nama Barang / Uraian</th><th>Penyedia</th><th class="num">Nilai</th></tr>${rows}
+    <table class="bmd-tbl"><tr><th>No</th><th>Tanggal</th><th>Nama Barang / Uraian</th><th>Penyedia</th><th class="num">Nilai</th></tr>${rows}
     <tr class="total"><td colspan="4">Jumlah Belanja Modal</td><td class="num">${fmt(sumFlow(modal,"OUT"))}</td></tr></table>` + signBlock(curSignDate, true) + `</div>`;
   }
   if(kind==="k8"){
@@ -1719,7 +1808,7 @@ function buildReport(kind){
       rows += `<tr><td>${BULAN[m]}</td><td class="num">${fmt(sumFlowReal(ml,"IN"))}</td><td class="num">${fmt(sumFlowReal(ml,"OUT"))}</td><td class="num">${fmt(closingBalance([1,2,3,4,5,6,7,8,9,10,11,12].slice(0,m)))}</td></tr>`;
     }
     return kop()+`<h3>BOS K8 — Rekapitulasi Laporan Penggunaan Dana BOS</h3><div class="meta" style="text-align:center">Tahun Anggaran ${PROFILE.fiscal_year} <span class="tag">PRATINJAU GENERIK</span></div>
-    <table><tr><th>Bulan</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir Bulan</th></tr>${rows}
+    <table class="bulan-tbl"><tr><th>Bulan</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Akhir Bulan</th></tr>${rows}
     <tr class="total"><td>Jumlah Setahun</td><td class="num">${fmt(sumFlowReal(TX,"IN"))}</td><td class="num">${fmt(sumFlowReal(TX,"OUT"))}</td><td class="num">${fmt(closingBalance(periodMonths("ANNUAL",0)))}</td></tr></table>
     <p class="note">Format matriks generik — menunggu contoh format resmi K8 untuk disamakan persis.</p>` + signBlock(curSignDate, true);
   }
@@ -1767,13 +1856,13 @@ function buildReport(kind){
       <td>${esc(t.recipient)}</td><td class="num">${fmt(t.amount)}</td>
       <td><button class="btn ghost" onclick="showSurat(${TX.indexOf(t)},'${label.replace(/'/g,"")}')">Cetak</button></td></tr>`).join("");
     return `<div class="panel"><b>${esc(label)}</b><p>${PER_TX.note}</p>
-    <table><tr><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th class="num">Nominal</th><th>Dokumen</th></tr>${rows}</table></div>`;
+    <table class="per_tx-tbl"><tr><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th>Penerima</th><th class="num">Nominal</th><th>Dokumen</th></tr>${rows}</table></div>`;
   }
   /* SPB / SP2T / SP2B — pernyataan generik dari data periode */
   const titles = {spb:"SPB — Surat Pernyataan Belanja", sp2t:"SP2T — Surat Pernyataan Tanggung Jawab", sp2b:"SP2B — Surat Pernyataan Pengajuan Belanja"};
   return kop()+`<h3>${titles[kind]||"Laporan"}</h3><div style="text-align:center" class="meta">${periodLabel(curPeriod.type,curPeriod.value)} <span class="tag">PRATINJAU GENERIK</span></div>
   <p>Yang bertanda tangan di bawah ini, Bendahara BOSP ${esc(PROFILE.school_name)}, menyatakan bahwa realisasi Dana BOSP pada ${periodLabel(curPeriod.type,curPeriod.value)} adalah sebagai berikut:</p>
-  <table><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
+  <table class="sum-tbl"><tr><th>Uraian</th><th class="num">Jumlah</th></tr>
   <tr><td>Saldo Awal Periode</td><td class="num">${fmt(opening)}</td></tr>
   <tr><td>Penerimaan</td><td class="num">${fmt(tIn)}</td></tr>
   <tr><td>Pengeluaran</td><td class="num">${fmt(tOut)}</td></tr>
@@ -1809,7 +1898,7 @@ function kopPenyedia(t){
   <div class="addr">Alamat: …………………………………………………… · Telp: …………………………</div></div>`;
 }
 function tabelBarang(t, hasil){
-  return `<table class="doc-tbl"><tr><th>No</th><th>Uraian Barang / Jasa</th><th class="num">Volume</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Jumlah (Rp)</th>${hasil?"<th>Hasil Pemeriksaan</th>":""}</tr>
+  return `<table class="doc-tbl ${hasil?"barang-hasil-tbl":"barang-tbl"}"><tr><th>No</th><th>Uraian Barang / Jasa</th><th class="num">Volume</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Jumlah (Rp)</th>${hasil?"<th>Hasil Pemeriksaan</th>":""}</tr>
   <tr><td>1</td><td>${esc(t.desc)}<br><small>Kode Rekening: ${esc(t.code||"-")}</small></td><td class="num">1</td><td>paket</td><td class="num">${fmt(t.amount)}</td><td class="num">${fmt(t.amount)}</td>${hasil?"<td>Sesuai pesanan, jumlah cukup, kondisi baik</td>":""}</tr>
   <tr class="total"><td colspan="5">JUMLAH</td><td class="num">${fmt(t.amount)}</td>${hasil?"<td></td>":""}</tr></table>
   <p class="doc-note">Rincian item barang/jasa mengikuti faktur/nota penyedia yang dilampirkan; satu baris di atas adalah uraian transaksi sebagaimana tercatat pada Buku Kas Umum (No. Bukti ${esc(t.voucher||"-")}).</p>`;
@@ -1980,7 +2069,7 @@ function suratHTML(t, label){
     <p>Pada hari ini ${ctx.hari} tanggal ${ctx.tanggalTerbilang} (${tglID(t.date)}), kami Panitia/Pejabat Pemeriksa ${sekolah} telah melaksanakan pemeriksaan atas pengadaan barang/jasa dari <b>${penyedia}</b> berdasarkan Surat Pesanan/SPK Nomor ${esc(ctx.pesananNo)}, yang dibiayai Dana ${esc(PROFILE.fund_source)} Tahun Anggaran ${ctx.tahun}.</p>
     ${tabelBarang(t, true)}${terbilangLine(t)}
     <p>Aspek yang diperiksa:</p>
-    <table class="doc-tbl"><tr><th>No</th><th>Aspek Pemeriksaan</th><th>Hasil</th></tr>
+    <table class="doc-tbl aspek-tbl"><tr><th>No</th><th>Aspek Pemeriksaan</th><th>Hasil</th></tr>
     <tr><td>1</td><td>Kesesuaian uraian/spesifikasi dengan pesanan</td><td>Sesuai</td></tr>
     <tr><td>2</td><td>Kecukupan jumlah/volume yang diserahkan</td><td>Cukup</td></tr>
     <tr><td>3</td><td>Kondisi dan kelengkapan barang/jasa</td><td>Baik dan lengkap</td></tr>
